@@ -26,3 +26,6 @@ Thumbs.db
 devnet/.yaci-devnet.log
 devnet/logs/
 devnet/yaci-cli.history
+
+# Generated demo plan (absolute times; regenerate before each demo)
+off-chain/plan.demo.json

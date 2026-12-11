@@ -33,6 +33,20 @@ test-integration:
     @echo '{{BOLD + CYAN}}▶ devnet · integration test · Yaci DevKit{{NORMAL}}'
     @just -f devnet/Justfile test
 
+# --- Frontend (Next.js, preprod) ---
+# One command for the demo: install (exact lockfile, no install scripts), build, serve.
+# Copy frontend/.env.example to frontend/.env.local first.
+frontend:
+    @echo '{{BOLD + CYAN}}▶ frontend · build + start · Next.js{{NORMAL}}'
+    @just -f frontend/Justfile start
+
+# --- Shared plan code (frontend/lib is the source of truth; off-chain/src/plan is a generated copy) ---
+sync-plan:
+    node scripts/sync-plan.mjs
+
+check-plan:
+    node scripts/sync-plan.mjs --check
+
 # --- Aggregate tasks ---
 build: build-on-chain build-off-chain
     @echo '{{BOLD + GREEN}}✓ Build complete{{NORMAL}}'
@@ -40,7 +54,7 @@ build: build-on-chain build-off-chain
 # Build the blueprint first (consumers read ../blueprint/plutus.json), then run
 # each component's tests in role order. A fullstack `protocol` component is the
 # blueprint producer, so it builds and tests first.
-test: build-on-chain test-on-chain test-off-chain test-integration
+test: check-plan build-on-chain test-on-chain test-off-chain test-integration
     @echo '{{BOLD + BLACK + BG_GREEN}}  ✓  All tests passed  {{NORMAL}}'
 
 clean:

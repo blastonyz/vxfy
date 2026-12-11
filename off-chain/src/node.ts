@@ -297,3 +297,6 @@ export async function topupOnDevnet(
   }
   return false;
 }
+
+// Funding ledger persistence (Node only: uses fs)
+export { FileStore } from "./funding/file-store.js";

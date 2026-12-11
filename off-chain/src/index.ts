@@ -14,3 +14,6 @@ export * from "./settings.js";
 export { PLAN_SCHEMA, PlanError, canonicalizePlan, parseAndHashPlan, parsePlan, planHash, planHashInput } from "./plan/plan.js";
 export { AddressError, addressToCredential, parseAddress, bech32Decode } from "./plan/address.js";
 export type { Plan, PlanRow, Credential as PlanCredential, AssetId } from "./plan/types.js";
+
+// Plan funding: reservations, per-row retry without duplicates, chain reconciliation
+export * from "./funding/index.js";
