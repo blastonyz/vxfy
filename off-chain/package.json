@@ -33,7 +33,12 @@
     "pretest": "npm run bundle-blueprint",
     "test": "vitest run --passWithNoTests",
     "test:plan": "vitest run src/plan",
-    "demo-plan": "tsx src/make-demo-plan.ts"
+    "demo-plan": "tsx src/make-demo-plan.ts",
+    "new-wallet": "tsx src/new-wallet.ts",
+    "check-chain": "tsx src/check-chain.ts",
+    "fund-plan": "tsx src/fund-plan.ts",
+    "test:claim": "vitest run src/claim",
+    "claim-grant": "tsx src/claim-grant.ts"
   },
   "dependencies": {
     "@contracts-library/meshjs": "0.2.0",

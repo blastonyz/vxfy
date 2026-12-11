@@ -38,7 +38,7 @@ export type ChainProvider = BlockfrostProvider | YaciProvider;
 
 export type ProviderConfig =
   | { kind: "yaci"; url: string; adminUrl?: string }
-  | { kind: "blockfrost"; url: string };
+  | { kind: "blockfrost"; url: string; /** Demeter key sent in the `dmtr-api-key` header (URL without the key in its hostname). */ apiKeyHeader?: string };
 
 export type GiftCardEnv = {
   network: Network;
@@ -85,10 +85,12 @@ export function loadEnv(
   } else {
     const apiKey = (process.env.DEMETER_API_KEY ?? "").trim();
     if (!apiKey) missing.push("DEMETER_API_KEY (or start a local devnet: INDEXER_URL)");
-    provider = {
-      kind: "blockfrost",
-      url: demeterUrl(network in NETWORK_IDS ? network : "preview", apiKey),
-    };
+    // BLOCKFROST_URL = a Demeter endpoint WITHOUT the key in its hostname (e.g.
+    // https://cardano-preprod.blockfrost-m1.dmtr.host); the key then travels in a header.
+    const customUrl = (process.env.BLOCKFROST_URL ?? "").trim().replace(/\/+$/, "");
+    provider = customUrl
+      ? { kind: "blockfrost", url: customUrl, apiKeyHeader: apiKey }
+      : { kind: "blockfrost", url: demeterUrl(network in NETWORK_IDS ? network : "preview", apiKey) };
   }
 
   // A signing wallet is needed in both modes.
@@ -115,7 +117,14 @@ export function createProvider(config: ProviderConfig): ChainProvider {
       : new YaciProvider(config.url);
   }
   // A URL (not a project id) selects Mesh's custom-endpoint mode.
-  return new BlockfrostProvider(config.url);
+  const provider = new BlockfrostProvider(config.url);
+  if (config.apiKeyHeader) {
+    // Mesh's constructor has no header option; set it on its axios instance. Fail loudly if Mesh changes.
+    const ax = (provider as unknown as { _axiosInstance?: { defaults: { headers: { common: Record<string, string> } } } })._axiosInstance;
+    if (!ax?.defaults?.headers?.common) throw new Error("BlockfrostProvider no longer exposes its HTTP client; cannot set the dmtr-api-key header");
+    ax.defaults.headers.common["dmtr-api-key"] = config.apiKeyHeader;
+  }
+  return provider;
 }
 
 /**

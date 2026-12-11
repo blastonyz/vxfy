@@ -3,7 +3,7 @@ import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import StatusBadge from "../../components/StatusBadge";
 import { computeCoverage, formatAmountCoverage, formatRowsCoverage } from "../../lib/coverage";
-import { ASSET_DECIMALS, PLAN_URL } from "../../lib/config";
+import { ASSET_DECIMALS, PLAN_URL, PROVIDER_KIND } from "../../lib/config";
 import { assetLabel, formatDate, formatUnits, shortHex } from "../../lib/format";
 import { parseAndHashPlan } from "../../lib/plan";
 import { createProvider } from "../../lib/provider";
@@ -53,7 +53,7 @@ function Verify() {
   return (
     <>
       <h1>Proof of Distribution</h1>
-      <p className="muted">Public view: no wallet, no local state, no identity labels. Verifies ONE campaign (plan + tx references); it does not discover all locks on the network. Data source: mock (simulated chain).</p>
+      <p className="muted">Public view: no wallet, no local state, no identity labels. Verifies ONE campaign (plan + tx references); it does not discover all locks on the network. Data source: {PROVIDER_KIND === "mock" ? "mock (simulated chain)" : "Cardano preprod (read through a server-side proxy; no key in your browser)"}.</p>
 
       {res.kind === "loading" && <p>Verifying...</p>}
       {res.kind === "empty" && <p>Add a plan and tx references to verify a campaign: <code>/verify?plan=&lt;hash&gt;&amp;tx=&lt;txHash#index,...&gt;</code></p>}

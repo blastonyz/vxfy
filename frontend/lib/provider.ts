@@ -1,5 +1,6 @@
 import type { ChainOutput, Plan, PlanRow } from "./types";
-import { MOCK_SCENARIO, PROVIDER_KIND } from "./config";
+import { CHAIN_API_BASE, LOCK_ADDRESS, MOCK_SCENARIO, PROVIDER_KIND } from "./config";
+import { ChainReadProvider } from "./chainProvider";
 import { MockProvider } from "./mockProvider";
 
 export type SimpleStatus = "pending" | "confirmed";
@@ -95,10 +96,11 @@ export function createProvider(plan: Plan, opts: ProviderOptions = {}): ChainPro
   switch (PROVIDER_KIND) {
     case "mock":
       return new MockProvider(plan, { scenario: MOCK_SCENARIO, ...opts });
-    // TODO(real): case "blockfrost": return new BlockfrostProvider(...)  (needs
-    //   NEXT_PUBLIC_BLOCKFROST_PROJECT_ID, preprod base URL https://cardano-preprod.blockfrost.io/api/v0)
+    case "blockfrost":
+      // Read path only (/verify). The key stays on the server: see app/api/chain/tx/[hash]/route.ts.
+      return new ChainReadProvider(plan, { baseUrl: CHAIN_API_BASE, lockAddress: LOCK_ADDRESS });
     // TODO(real): case "koios": return new KoiosProvider(...)  (https://preprod.koios.rest/api/v1)
     default:
-      throw new Error(`Provider "${PROVIDER_KIND}" is not implemented yet (only "mock").`);
+      throw new Error(`Provider "${PROVIDER_KIND}" is not implemented yet (use "mock" or "blockfrost").`);
   }
 }

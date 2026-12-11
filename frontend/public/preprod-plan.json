@@ -1,0 +1,45 @@
+{
+  "schema": "vxfy.plan/1",
+  "network": "preprod",
+  "issuer": "b5f416ff830c0fab5a2035f6a6ab96aa4096d6f5b8164bab269fe097",
+  "allocations": [
+    {
+      "id": "g01",
+      "beneficiary": {
+        "kind": "key",
+        "hash": "1ab5c6599f7aa03982accf6cc13b48c44a4b96f8abebe9b8d816b619"
+      },
+      "locker": {
+        "kind": "key",
+        "hash": "b5f416ff830c0fab5a2035f6a6ab96aa4096d6f5b8164bab269fe097"
+      },
+      "asset": {
+        "policyId": "",
+        "assetName": ""
+      },
+      "amount": "50000000",
+      "startTime": 1797026090520,
+      "endTime": 1797026390520,
+      "recoveryTime": 1797026990520
+    },
+    {
+      "id": "g02",
+      "beneficiary": {
+        "kind": "key",
+        "hash": "70c9053407bc19d59f5ecd782e3748ef8beb7be8c23630d77b774cd7"
+      },
+      "locker": {
+        "kind": "key",
+        "hash": "b5f416ff830c0fab5a2035f6a6ab96aa4096d6f5b8164bab269fe097"
+      },
+      "asset": {
+        "policyId": "",
+        "assetName": ""
+      },
+      "amount": "30000000",
+      "startTime": 1797026090520,
+      "endTime": 1797026450520,
+      "recoveryTime": 1797027050520
+    }
+  ]
+}

@@ -8,3 +8,10 @@ export const ASSET_DECIMALS = 6;
 /** Mock scenario: "wrong-schedule" = the last grant was funded with another calendar (demo v2); "partial" = it was never funded. */
 export const MOCK_SCENARIO: "partial" | "wrong-schedule" =
   process.env.NEXT_PUBLIC_MOCK_SCENARIO === "partial" ? "partial" : "wrong-schedule";
+
+/** Same-origin read proxy (holds the provider key server-side). */
+export const CHAIN_API_BASE = process.env.NEXT_PUBLIC_CHAIN_API ?? "/api/chain";
+/** Public bech32 address of the vesting script on preprod (payment + stake credential). Required for provider "blockfrost". */
+export const LOCK_ADDRESS = process.env.NEXT_PUBLIC_LOCK_ADDRESS ?? "";
+/** Optional: tx refs ("hash#ix,hash#ix") of a real funded campaign, shown as the demo link on the home page when the provider is not the mock. */
+export const DEMO_TX_REFS = process.env.NEXT_PUBLIC_DEMO_TX_REFS ?? "";

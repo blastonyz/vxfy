@@ -29,3 +29,4 @@ devnet/yaci-cli.history
 
 # Generated demo plan (absolute times; regenerate before each demo)
 off-chain/plan.demo.json
+off-chain/funding-ledger.*.json

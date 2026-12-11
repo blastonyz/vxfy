@@ -1,5 +1,5 @@
 // Generates the live demo plan (ADA, 2 grants, releases staggered) from demo/accounts.json.
-//   npx tsx src/make-demo-plan.ts [--start-in 3] [--duration 5] [--stagger 1] [--recovery-after 10] [--out plan.demo.json]
+//   npx tsx src/make-demo-plan.ts [--locker <addr_test1...>] [--start-in 3] [--duration 5] [--stagger 1] [--recovery-after 10] [--out plan.demo.json]
 // All values in MINUTES. Times are absolute POSIX ms, so generate it right before the demo.
 import { readFileSync, writeFileSync } from "node:fs";
 import { addressToCredential } from "./plan/address.js";
@@ -16,7 +16,9 @@ const outIdx = process.argv.indexOf("--out");
 const out = outIdx > 0 ? process.argv[outIdx + 1] : "plan.demo.json";
 
 const acc = JSON.parse(readFileSync(new URL("../demo/accounts.json", import.meta.url), "utf8")) as Record<string, string>;
-const locker = addressToCredential(acc.locker);
+const lockerIdx = process.argv.indexOf("--locker");
+// The locker should be the wallet that FUNDS (it is the only one that can cancel after recovery).
+const locker = addressToCredential(lockerIdx > 0 ? process.argv[lockerIdx + 1] : acc.locker);
 const MIN = 60_000;
 const start = Date.now() + arg("start-in", 3) * MIN;
 const dur = arg("duration", 5) * MIN;

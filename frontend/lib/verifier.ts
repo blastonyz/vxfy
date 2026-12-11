@@ -73,6 +73,11 @@ export function verifyPlan(plan: Plan, outputs: ChainOutput[], opts: VerifyOptio
     if (inflightTx) {
       return { rowId: row.id, status: "pending", substatus: "tx_submitted", reason: "Tx submitted, waiting confirmation", evidence: undefined, warnings: [] };
     }
+    // Unreadable refs (provider down, tx not found yet) mean we cannot tell: an unreadable tx may hold this
+    // row's real output, so a near-miss on ANOTHER output must not be reported as "pending" / "missing".
+    if (unresolved.length > 0) {
+      return { rowId: row.id, status: "insufficient", reason: `Could not read ${unresolved.length} referenced tx/output(s)`, warnings: [] };
+    }
     const free = outputs.filter((o) => !used.has(key(o)));
     const near = free.find((o) => o.datum && sameCred(o.datum.beneficiary, row.beneficiary)) ?? free.find((o) => o.datum);
     if (near) {
@@ -80,9 +85,6 @@ export function verifyPlan(plan: Plan, outputs: ChainOutput[], opts: VerifyOptio
     }
     if (outputs.length === 0 && unresolved.length === 0 && !opts.complete) {
       return { rowId: row.id, status: "insufficient", reason: "No tx references provided", warnings: [] };
-    }
-    if (unresolved.length > 0) {
-      return { rowId: row.id, status: "insufficient", reason: `Could not read ${unresolved.length} referenced tx/output(s)`, warnings: [] };
     }
     if (free.some((o) => !o.datum)) {
       return { rowId: row.id, status: "insufficient", reason: "An output has no readable inline datum", warnings: [] };

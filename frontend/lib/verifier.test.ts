@@ -109,3 +109,13 @@ describe("findStrays", () => {
     expect(findStrays(plan(rows), [out(rows[0], 1), out(rows[1], 2)], LOCK)).toEqual([]);
   });
 });
+
+describe("provider outage never reads as 'missing'", () => {
+  it("a near-miss output plus an unreadable ref is 'insufficient', not 'pending'", () => {
+    // r1 is processed first: the only free output belongs to r2 (a near-miss for r1), and one ref was unreadable.
+    const r1 = { ...row("r1"), beneficiary: { kind: "key" as const, hash: h("1") } };
+    const r2 = { ...row("r2", "500"), beneficiary: { kind: "key" as const, hash: h("2") } };
+    const r = verifyPlan(plan([r1, r2]), [out(r2, 2)], { ...opts, unresolvedRefs: ["ab".repeat(32)] });
+    expect(r.map((x) => x.status)).toEqual(["insufficient", "confirmed"]);
+  });
+});

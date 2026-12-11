@@ -1,4 +1,4 @@
-# Vxfy frontend (mock provider). Run from this folder: just -f frontend/Justfile <recipe>
+# Vxfy frontend (preprod read path; mock with NEXT_PUBLIC_PROVIDER=mock). Run from this folder: just -f frontend/Justfile <recipe>
 default:
     @just --list
 
@@ -14,5 +14,9 @@ test: install
 build: install
     npm run build
 
-start: build
+# Warn (does not fail) when the preprod config is missing.
+env-check:
+    @test -f .env.local || echo "NOTE: frontend/.env.local not found. Copy .env.example to .env.local and set DEMETER_API_KEY, or the live /verify cannot read preprod."
+
+start: env-check build
     npm run start
