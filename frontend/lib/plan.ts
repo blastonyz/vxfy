@@ -92,10 +92,12 @@ export function parsePlan(input: unknown): Plan {
       if (!isObj(raw.asset)) issues.push(`${p}.asset: must be an object`);
       else {
         exactKeys(raw.asset, ["policyId", "assetName"], `${p}.asset`, issues);
-        if (typeof raw.asset.policyId !== "string" || !HEX56.test(raw.asset.policyId)) issues.push(`${p}.asset.policyId: must be 56 lowercase hex chars`);
+        // ADA (lovelace) = empty policyId AND empty assetName, as in contracts-library's VestedAsset.
+        if (typeof raw.asset.policyId !== "string" || !(raw.asset.policyId === "" || HEX56.test(raw.asset.policyId))) issues.push(`${p}.asset.policyId: must be 56 lowercase hex chars, or "" for ADA`);
         else policyId = raw.asset.policyId;
         if (typeof raw.asset.assetName !== "string" || !ASSET_NAME.test(raw.asset.assetName)) issues.push(`${p}.asset.assetName: must be lowercase hex, up to 32 bytes`);
         else assetName = raw.asset.assetName;
+        if (policyId === "" && assetName !== "") issues.push(`${p}.asset: ADA must have an empty assetName`);
       }
 
       if (typeof raw.amount !== "string" || !AMOUNT.test(raw.amount)) issues.push(`${p}.amount: must be a positive decimal string without leading zeros`);

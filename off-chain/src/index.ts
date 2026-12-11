@@ -9,3 +9,8 @@
 // bundle.
 export * from "./contract.js";
 export * from "./settings.js";
+
+// Plan schema, canonical hash and address parsing (GENERATED copy of frontend/lib; see scripts/sync-plan.mjs)
+export { PLAN_SCHEMA, PlanError, canonicalizePlan, parseAndHashPlan, parsePlan, planHash, planHashInput } from "./plan/plan.js";
+export { AddressError, addressToCredential, parseAddress, bech32Decode } from "./plan/address.js";
+export type { Plan, PlanRow, Credential as PlanCredential, AssetId } from "./plan/types.js";

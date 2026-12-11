@@ -40,6 +40,7 @@ export function parseUnits(s: string, decimals = ASSET_DECIMALS): bigint | null 
 
 /** "6d555344" -> "mUSD" when printable ASCII, else short hex. */
 export function assetLabel(a: AssetId): string {
+  if (a.policyId === "" && a.assetName === "") return "ADA";
   if (a.assetName && /^(?:[0-9a-f]{2})+$/.test(a.assetName)) {
     const s = a.assetName.match(/../g)!.map((b) => String.fromCharCode(parseInt(b, 16))).join("");
     if (/^[\x20-\x7e]+$/.test(s)) return s;
