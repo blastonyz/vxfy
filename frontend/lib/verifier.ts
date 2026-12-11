@@ -1,4 +1,4 @@
-import type { ChainOutput, Plan, PlanRow, RowReport } from "./types";
+import type { ChainOutput, Plan, PlanRow, RowReport, StrayOutput } from "./types";
 import type { ChainProvider } from "./provider";
 
 export interface TxRef {
@@ -98,12 +98,12 @@ export function verifyPlan(plan: Plan, outputs: ChainOutput[], opts: VerifyOptio
  * Fetches the referenced txs through the provider and matches them to the plan.
  * Used by the public /verify page (no wallet, no local state).
  */
-export async function verifyFromRefs(
+export async function verifyFromRefsDetailed(
   plan: Plan,
   provider: ChainProvider,
   refs: TxRef[],
   inflight?: Record<string, string>,
-): Promise<RowReport[]> {
+): Promise<{ reports: RowReport[]; strays: StrayOutput[] }> {
   const outputs: ChainOutput[] = [];
   const unresolved: string[] = [];
   for (const txHash of [...new Set(refs.map((r) => r.txHash))]) {
@@ -123,10 +123,53 @@ export async function verifyFromRefs(
       else unresolved.push(`${txHash}#${w.outputIndex}`);
     }
   }
-  return verifyPlan(plan, outputs, {
+  const reports = verifyPlan(plan, outputs, {
     lockAddress: provider.lockAddress,
     unresolvedRefs: unresolved,
     complete: refs.length > 0,
     inflight,
   });
+  return { reports, strays: findStrays(plan, outputs, provider.lockAddress) };
+}
+
+/** Same as verifyFromRefsDetailed, rows only. */
+export async function verifyFromRefs(
+  plan: Plan,
+  provider: ChainProvider,
+  refs: TxRef[],
+  inflight?: Record<string, string>,
+): Promise<RowReport[]> {
+  return (await verifyFromRefsDetailed(plan, provider, refs, inflight)).reports;
+}
+
+/**
+ * Outputs that no row accounts for, using the SAME one-output-per-row assignment as verifyPlan.
+ * Typical cases: a lock funded with another schedule (it stays locked until its recovery time:
+ * the vesting contract does not validate a lock when it is created) or a duplicate funding.
+ */
+export function findStrays(plan: Plan, outputs: ChainOutput[], lockAddress: string): StrayOutput[] {
+  const used = new Set<string>();
+  const covered = new Set<string>();
+  const key = (o: ChainOutput) => `${o.txHash}#${o.outputIndex}`;
+  for (const row of plan.allocations) {
+    const hit = outputs.find((o) => !used.has(key(o)) && mismatch(row, o, lockAddress) === null);
+    if (hit) {
+      used.add(key(hit));
+      covered.add(row.id);
+    }
+  }
+  return outputs
+    .filter((o) => !used.has(key(o)))
+    .map((o): StrayOutput => {
+      const d = o.datum;
+      // Prefer a row nobody covers yet (rows may share a beneficiary), then any row with that beneficiary.
+      const sameBen = d ? plan.allocations.filter((r) => sameCred(r.beneficiary, d.beneficiary)) : [];
+      const near = sameBen.find((r) => !covered.has(r.id)) ?? sameBen[0];
+      const reason = near
+        ? (mismatch(near, o, lockAddress) ?? "duplicate funding: this row is already covered by another output")
+        : d
+          ? "no plan row has this beneficiary"
+          : "inline datum missing or not decodable";
+      return { evidence: { txHash: o.txHash, outputIndex: o.outputIndex }, rowId: near?.id, reason, recoveryTime: d?.recoveryTime };
+    });
 }

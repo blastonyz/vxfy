@@ -87,3 +87,13 @@ export interface ChainOutput {
 }
 
 export type TxStatus = "confirmed" | "pending" | "not_found";
+
+/** An output at the vesting script that no plan row accounts for (e.g. funded with another schedule, or a duplicate). */
+export interface StrayOutput {
+  evidence: Evidence;
+  /** Closest plan row, if any. */
+  rowId?: string;
+  reason: string;
+  /** From the datum, when readable: the locker can recover it only after this (POSIX ms). */
+  recoveryTime?: number;
+}

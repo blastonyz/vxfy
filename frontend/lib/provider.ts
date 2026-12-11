@@ -1,5 +1,5 @@
 import type { ChainOutput, Plan, PlanRow } from "./types";
-import { PROVIDER_KIND } from "./config";
+import { MOCK_SCENARIO, PROVIDER_KIND } from "./config";
 import { MockProvider } from "./mockProvider";
 
 export type SimpleStatus = "pending" | "confirmed";
@@ -87,12 +87,14 @@ export interface ChainProvider {
 export interface ProviderOptions {
   /** Public view (/verify): never read or write local state. */
   publicView?: boolean;
+  /** Mock only. Default for the MockProvider class is "partial"; createProvider passes MOCK_SCENARIO. */
+  scenario?: "partial" | "wrong-schedule";
 }
 
 export function createProvider(plan: Plan, opts: ProviderOptions = {}): ChainProvider {
   switch (PROVIDER_KIND) {
     case "mock":
-      return new MockProvider(plan, opts);
+      return new MockProvider(plan, { scenario: MOCK_SCENARIO, ...opts });
     // TODO(real): case "blockfrost": return new BlockfrostProvider(...)  (needs
     //   NEXT_PUBLIC_BLOCKFROST_PROJECT_ID, preprod base URL https://cardano-preprod.blockfrost.io/api/v0)
     // TODO(real): case "koios": return new KoiosProvider(...)  (https://preprod.koios.rest/api/v1)

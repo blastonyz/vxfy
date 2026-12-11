@@ -39,6 +39,11 @@ export function mockFundTxHash(planHashHex: string, rowId: string): string {
   return blake2b256HexOfString(`vxfy.mock.fund/${planHashHex}/${rowId}`);
 }
 
+/** Tx hash of the wrongly funded lock (demo v2): deterministic, so /verify can read it without local state. */
+export function mockStrayTxHash(planHashHex: string, rowId: string): string {
+  return blake2b256HexOfString(`vxfy.mock.stray/${planHashHex}/${rowId}`);
+}
+
 export function resetMockState(): void {
   if (typeof window !== "undefined") window.localStorage.removeItem(STORAGE_KEY);
 }
@@ -58,6 +63,11 @@ export class MockProvider implements ChainProvider {
 
   constructor(private plan: Plan, private opts: ProviderOptions = {}) {
     this.hash = planHash(plan);
+  }
+
+  /** Wrong-schedule scenario: the LAST row was funded with another calendar and is therefore a stray lock. */
+  private strayRow(): PlanRow | undefined {
+    return (this.opts.scenario ?? "partial") === "wrong-schedule" ? this.plan.allocations[this.plan.allocations.length - 1] : undefined;
   }
 
   private load(): State {
@@ -87,6 +97,20 @@ export class MockProvider implements ChainProvider {
   }
 
   async getTxOutputs(txHash: string): Promise<ChainOutput[] | null> {
+    const stray = this.strayRow();
+    if (stray && mockStrayTxHash(this.hash, stray.id) === txHash) {
+      // Funded with the schedule cut in half: start < end < recovery still holds, so the lock is valid on-chain but wrong.
+      const end = stray.startTime + Math.floor((stray.endTime - stray.startTime) / 2);
+      return [
+        {
+          txHash,
+          outputIndex: 0,
+          address: MOCK_LOCK_ADDRESS,
+          quantity: stray.amount,
+          datum: { beneficiary: stray.beneficiary, locker: stray.locker, asset: stray.asset, total: stray.amount, startTime: stray.startTime, endTime: end, recoveryTime: stray.recoveryTime },
+        },
+      ];
+    }
     const row = this.plan.allocations.find((r) => mockFundTxHash(this.hash, r.id) === txHash);
     if (!row) return null;
     if (!this.opts.publicView) {
@@ -115,7 +139,10 @@ export class MockProvider implements ChainProvider {
 
   async getFundingRecords(): Promise<FundingRecord[]> {
     const recs = this.load().funding[this.hash] ?? {};
-    return Object.entries(recs).map(([rowId, r]) => ({ rowId, txHash: r.txHash, status: this.statusOf(r) }));
+    const list: FundingRecord[] = Object.entries(recs).map(([rowId, r]) => ({ rowId, txHash: r.txHash, status: this.statusOf(r) }));
+    const stray = this.strayRow();
+    if (stray) list.push({ rowId: stray.id, txHash: mockStrayTxHash(this.hash, stray.id), status: "confirmed" });
+    return list;
   }
 
   async submitFunding(row: PlanRow): Promise<FundingRecord> {

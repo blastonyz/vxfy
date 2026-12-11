@@ -7,10 +7,10 @@ import { ASSET_DECIMALS } from "../../lib/config";
 import { assetLabel, formatDate, formatUnits, shortHex } from "../../lib/format";
 import { resetMockState } from "../../lib/mockProvider";
 import { createProvider, type ChainProvider } from "../../lib/provider";
-import type { ChainOutput, Plan, RowReport } from "../../lib/types";
+import type { ChainOutput, Plan, RowReport, StrayOutput } from "../../lib/types";
 import { useInterval } from "../../lib/useTick";
 import { usePlan } from "../../lib/usePlan";
-import { verifyPlan } from "../../lib/verifier";
+import { findStrays, verifyPlan } from "../../lib/verifier";
 
 function Batch({ plan, hash }: { plan: Plan; hash: string }) {
   const provider: ChainProvider | Error = useMemo(() => {
@@ -21,6 +21,7 @@ function Batch({ plan, hash }: { plan: Plan; hash: string }) {
     }
   }, [plan]);
   const [reports, setReports] = useState<RowReport[] | null>(null);
+  const [strays, setStrays] = useState<StrayOutput[]>([]);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -41,6 +42,7 @@ function Batch({ plan, hash }: { plan: Plan; hash: string }) {
       else unresolved.push(rec.txHash);
     }
     setReports(verifyPlan(plan, outputs, { lockAddress: provider.lockAddress, complete: true, unresolvedRefs: unresolved, inflight }));
+    setStrays(findStrays(plan, outputs, provider.lockAddress));
   }
   // Mock: poll fast. TODO(real): every ~20 s, max ~10 min per submitted tx (PRD section 5).
   useInterval(refresh, 1000);
@@ -51,7 +53,8 @@ function Batch({ plan, hash }: { plan: Plan; hash: string }) {
   const coverage = reports ? computeCoverage(plan, reports) : null;
   const maxRecovery = Math.max(...plan.allocations.map((r) => r.recoveryTime));
   const confirmedRefs = (reports ?? []).filter((r) => r.evidence).map((r) => `${r.evidence!.txHash}#${r.evidence!.outputIndex}`);
-  const verifyPath = `/verify?plan=${hash}&tx=${confirmedRefs.join(",")}`;
+  const allRefs = [...confirmedRefs, ...strays.map((s) => `${s.evidence.txHash}#${s.evidence.outputIndex}`)];
+  const verifyPath = `/verify?plan=${hash}&tx=${allRefs.join(",")}`;
 
   async function fundMissing() {
     if (provider instanceof Error) return;
@@ -127,7 +130,27 @@ function Batch({ plan, hash }: { plan: Plan; hash: string }) {
         {msg && <span className="bad">{msg}</span>}
       </div>
 
-      {confirmedRefs.length > 0 && (
+      {strays.length > 0 && (
+        <div className="card">
+          <b className="bad">Outputs that do not match the plan</b>
+          <table>
+            <thead><tr><th>Evidence (txHash#index)</th><th>Closest row</th><th>Why it does not match</th><th>Locker can recover from</th></tr></thead>
+            <tbody>
+              {strays.map((s) => (
+                <tr key={`${s.evidence.txHash}#${s.evidence.outputIndex}`}>
+                  <td className="mono">{shortHex(s.evidence.txHash)}#{s.evidence.outputIndex}</td>
+                  <td>{s.rowId ?? "none"}</td>
+                  <td>{s.reason}</td>
+                  <td>{s.recoveryTime ? formatDate(s.recoveryTime) : "unknown"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <div className="muted">Stranded: the vesting contract does not validate a lock when it is created, and the locker can only cancel after the recovery date. Verify BEFORE closing a disbursement.</div>
+        </div>
+      )}
+
+      {allRefs.length > 0 && (
         <div className="card">
           <a href={verifyPath}>Public verification link</a>{" "}
           <button

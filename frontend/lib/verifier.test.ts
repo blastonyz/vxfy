@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mismatch, parseTxRefs, verifyPlan } from "./verifier";
+import { findStrays, mismatch, parseTxRefs, verifyPlan } from "./verifier";
 import type { ChainOutput, Plan, PlanRow } from "./types";
 
 const h = (c: string) => c.repeat(56);
@@ -83,5 +83,29 @@ describe("parseTxRefs", () => {
     const { refs, invalid } = parseTxRefs(`${a}#1, ${b} nope`);
     expect(refs).toEqual([{ txHash: a, outputIndex: 1 }, { txHash: b, outputIndex: undefined }]);
     expect(invalid).toEqual(["nope"]);
+  });
+});
+
+describe("findStrays", () => {
+  it("flags an output funded with another schedule and reports its recovery date", () => {
+    const rows = [row("g01"), row("g02", "500")];
+    const wrong = out(rows[1], 2, { datum: { ...out(rows[1], 2).datum!, endTime: 1500 } });
+    const s = findStrays(plan(rows), [out(rows[0], 1), wrong], LOCK);
+    expect(s).toHaveLength(1);
+    expect(s[0].evidence).toEqual({ txHash: "2".repeat(64), outputIndex: 0 });
+    expect(s[0].reason).toContain("schedule dates differ");
+    expect(s[0].recoveryTime).toBe(3000);
+  });
+
+  it("flags a duplicate funding of an already covered row", () => {
+    const rows = [row("g01")];
+    const s = findStrays(plan(rows), [out(rows[0], 1), out(rows[0], 2)], LOCK);
+    expect(s).toHaveLength(1);
+    expect(s[0].reason).toContain("duplicate funding");
+  });
+
+  it("returns nothing when every output matches a row", () => {
+    const rows = [row("g01"), row("g02", "500")];
+    expect(findStrays(plan(rows), [out(rows[0], 1), out(rows[1], 2)], LOCK)).toEqual([]);
   });
 });

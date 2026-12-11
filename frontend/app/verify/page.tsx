@@ -7,16 +7,16 @@ import { ASSET_DECIMALS, PLAN_URL } from "../../lib/config";
 import { assetLabel, formatDate, formatUnits, shortHex } from "../../lib/format";
 import { parseAndHashPlan } from "../../lib/plan";
 import { createProvider } from "../../lib/provider";
-import type { Plan, RowReport } from "../../lib/types";
+import type { Plan, RowReport, StrayOutput } from "../../lib/types";
 import { describeError } from "../../lib/usePlan";
-import { parseTxRefs, verifyFromRefs } from "../../lib/verifier";
+import { parseTxRefs, verifyFromRefsDetailed } from "../../lib/verifier";
 
 type Result =
   | { kind: "loading" }
   | { kind: "empty" }
   | { kind: "error"; issues: string[] }
   | { kind: "mismatch"; linkHash: string; fileHash: string }
-  | { kind: "ok"; plan: Plan; hash: string; reports: RowReport[]; invalidRefs: string[] };
+  | { kind: "ok"; plan: Plan; hash: string; reports: RowReport[]; strays: StrayOutput[]; invalidRefs: string[] };
 
 function Verify() {
   const params = useSearchParams();
@@ -39,8 +39,8 @@ function Verify() {
         // 3. Funding: provider in public view (never touches local state).
         const { refs, invalid } = parseTxRefs(txParam);
         const provider = createProvider(plan, { publicView: true });
-        const reports = await verifyFromRefs(plan, provider, refs);
-        if (alive) setRes({ kind: "ok", plan, hash, reports, invalidRefs: invalid });
+        const { reports, strays } = await verifyFromRefsDetailed(plan, provider, refs);
+        if (alive) setRes({ kind: "ok", plan, hash, reports, strays, invalidRefs: invalid });
       } catch (e) {
         if (alive) setRes({ kind: "error", issues: describeError(e) });
       }
@@ -136,6 +136,28 @@ function Report({ res, fileHash, setFileHash }: { res: Extract<Result, { kind: "
           })}
         </tbody>
       </table>
+
+      {res.strays.length > 0 && (
+        <>
+          <h2>4. Outputs that do not match the plan</h2>
+          <div className="card">
+            <table>
+              <thead><tr><th>Evidence</th><th>Closest row</th><th>Why it does not match</th><th>Locker can recover from</th></tr></thead>
+              <tbody>
+                {res.strays.map((s) => (
+                  <tr key={`${s.evidence.txHash}#${s.evidence.outputIndex}`}>
+                    <td className="mono">{shortHex(s.evidence.txHash)}#{s.evidence.outputIndex}</td>
+                    <td>{s.rowId ?? "none"}</td>
+                    <td className="bad">{s.reason}</td>
+                    <td>{s.recoveryTime ? formatDate(s.recoveryTime) : "unknown"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <div className="muted">These funds are stranded until the recovery date: the vesting contract does not validate a lock when it is created.</div>
+          </div>
+        </>
+      )}
     </>
   );
 }

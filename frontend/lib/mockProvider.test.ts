@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MockProvider, mockFundTxHash } from "./mockProvider";
 import { parsePlan, planHash } from "./plan";
-import { verifyFromRefs, verifyPlan } from "./verifier";
+import { findStrays, verifyFromRefs, verifyPlan } from "./verifier";
 import type { Plan } from "./types";
 import demo from "../public/demo-plan.json";
 
@@ -84,5 +84,49 @@ describe("MockProvider (demo plan)", () => {
     const r = await verifyFromRefs(plan, new MockProvider(plan, { publicView: true }), refs);
     expect(r.map((x) => x.status)).toEqual(["confirmed", "confirmed", "pending"]);
     expect((globalThis as unknown as { window: ReturnType<typeof fakeWindow> }).window.localStorage.getItem("vxfy.mock.v1")).toBeNull();
+  });
+});
+
+describe("MockProvider wrong-schedule scenario (demo v2)", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.stubGlobal("window", fakeWindow());
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  async function outputsOf(p: MockProvider) {
+    const outputs = [];
+    for (const r of await p.getFundingRecords()) outputs.push(...((await p.getTxOutputs(r.txHash)) ?? []));
+    return outputs;
+  }
+
+  it("the last grant is funded with another calendar: row pending with a reason, stray flagged with its recovery date", async () => {
+    const p = new MockProvider(plan, { scenario: "wrong-schedule" });
+    const outputs = await outputsOf(p);
+    const rep = verifyPlan(plan, outputs, { lockAddress: p.lockAddress, complete: true });
+    const last = plan.allocations[plan.allocations.length - 1];
+    expect(rep.map((r) => r.status)).toEqual(["confirmed", "confirmed", "pending"]);
+    expect(rep[2].reason).toContain("schedule dates differ");
+    const strays = findStrays(plan, outputs, p.lockAddress);
+    expect(strays).toHaveLength(1);
+    expect(strays[0].rowId).toBe(last.id);
+    expect(strays[0].recoveryTime).toBe(last.recoveryTime);
+  });
+
+  it("funding the correct grant confirms the row once (no duplicate) and the wrong lock stays stray", async () => {
+    const p = new MockProvider(plan, { scenario: "wrong-schedule" });
+    const last = plan.allocations[plan.allocations.length - 1];
+    const a = await p.submitFunding(last);
+    const b = await p.submitFunding(last);
+    expect(b.txHash).toBe(a.txHash);
+    vi.advanceTimersByTime(5000);
+    const outputs = await outputsOf(p);
+    const rep = verifyPlan(plan, outputs, { lockAddress: p.lockAddress, complete: true });
+    expect(rep.map((r) => r.status)).toEqual(["confirmed", "confirmed", "confirmed"]);
+    expect(outputs).toHaveLength(plan.allocations.length + 1);
+    expect(findStrays(plan, outputs, p.lockAddress)).toHaveLength(1);
   });
 });
