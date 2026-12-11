@@ -1,0 +1,25 @@
+:root { --fg:#1a1a1a; --muted:#666; --line:#d8d8d8; --ok:#157f3b; --bad:#b3261e; --warn:#a15c00; --gray:#666; }
+* { box-sizing: border-box; }
+body { margin:0; padding-top:34px; font:15px/1.45 system-ui, sans-serif; color:var(--fg); background:#fafafa; }
+.banner { position:fixed; top:0; left:0; right:0; z-index:10; height:34px; display:flex; align-items:center; justify-content:center; background:#fff3cd; color:#5c4400; border-bottom:1px solid #e0c36a; font-weight:600; font-size:13px; }
+.nav { display:flex; gap:16px; align-items:center; padding:10px 20px; border-bottom:1px solid var(--line); background:#fff; }
+.nav nav { display:flex; gap:14px; flex:1; }
+a { color:#0b57d0; }
+main { max-width:960px; margin:0 auto; padding:20px; }
+h1 { font-size:22px; margin:0 0 12px; }
+h2 { font-size:17px; margin:22px 0 8px; }
+.card { background:#fff; border:1px solid var(--line); border-radius:6px; padding:12px 14px; margin:12px 0; }
+table { width:100%; border-collapse:collapse; background:#fff; font-size:14px; }
+th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+th { background:#f1f1f1; }
+code, .mono { font-family:ui-monospace, Menlo, monospace; font-size:13px; word-break:break-all; }
+button { font:inherit; padding:6px 12px; border:1px solid #888; border-radius:4px; background:#fff; cursor:pointer; }
+button:disabled { opacity:.5; cursor:not-allowed; }
+button.primary { background:#0b57d0; color:#fff; border-color:#0b57d0; }
+.badge { display:inline-block; padding:1px 8px; border-radius:10px; font-size:13px; font-weight:600; border:1px solid currentColor; }
+.ok { color:var(--ok); } .bad { color:var(--bad); } .warn { color:var(--warn); } .gray { color:var(--gray); }
+.muted { color:var(--muted); font-size:13px; }
+.big { font-size:30px; font-weight:700; font-variant-numeric:tabular-nums; }
+.row { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+.kv { display:grid; grid-template-columns:200px 1fr; gap:4px 12px; }
+input[type=text] { font:inherit; padding:5px 8px; border:1px solid #888; border-radius:4px; }

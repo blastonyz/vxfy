@@ -1,0 +1,18 @@
+# Vxfy frontend (mock provider). Run from this folder: just -f frontend/Justfile <recipe>
+default:
+    @just --list
+
+install:
+    npm ci --ignore-scripts
+
+dev: install
+    npm run dev
+
+test: install
+    npm test
+
+build: install
+    npm run build
+
+start: build
+    npm run start
