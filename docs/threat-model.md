@@ -1,0 +1,25 @@
+# Threat model (what is tested, what is a declared limit)
+
+Scope: one campaign (plan + tx references), preprod only. The vesting validator comes from the IOG contracts library
+(pre-release, not audited); the team's own validator is `vxfy_commitment` (receipt). Test paths are relative to the repo root.
+
+| Threat | Mitigation | Evidence |
+| --- | --- | --- |
+| Duplicate rows (same id, or the same grant twice) | Plan parsing rejects duplicate row ids. The verifier needs one output per row (no double counting). | `frontend/lib/plan.test.ts` ("rejects duplicate row ids"); `frontend/lib/verifier.test.ts` ("two identical rows need two outputs", "flags a duplicate funding of an already covered row") |
+| Retry after reload with the tx in flight | Reserved input per row; tx hash stored in the ledger BEFORE sending; reconcile states unfunded / confirmed / pending / retry / unknown; a provider error is never read as "not found". | `off-chain/src/funding/funding.test.ts` (ledger, reservation and reconcile cases); `off-chain/src/funding/funder.integration.test.ts` ("funds each row exactly once, survives a reload, and cannot double-fund", devnet) |
+| Wrong asset | A row is confirmed only if the asset identity matches; the plan rejects malformed policy ids. | `frontend/lib/verifier.test.ts` ("wrong asset, wrong dates, surplus quantity are not confirmed and say why"); `off-chain/src/plan/plan.ada.test.ts` |
+| Different calendar | start / end / recovery must match exactly; a mismatching output is reported with its recovery date. | `frontend/lib/verifier.test.ts` (same test; "flags an output funded with another schedule and reports its recovery date") |
+| Decoy output at another address | The lock address (including stake credential) and the locker are checked. | `frontend/lib/verifier.test.ts` ("decoy at a wrong lock address is not confirmed") |
+| Partial batch | Per-row states and coverage (rows and amount); pending rows are funded alone on re-run. | `frontend/lib/verifier.test.ts` ("partial batch: 2 confirmed + 1 pending"); `frontend/lib/coverage.test.ts`; `off-chain/src/funding/funder.integration.test.ts` |
+| Unreadable data (provider down, tx not found, bad datum) | Never "confirmed": result is "insufficient data". | `frontend/lib/verifier.test.ts` ("unresolved refs or no refs", "undecodable datum", "a near-miss output plus an unreadable ref is insufficient") |
+| Partial claim | Claim pays only the increment since the last claim and leaves the exact remainder locked. Rounds down. | `off-chain/src/claim/claim.test.ts` ("a second claim only pays the increment", "rounds down"); `off-chain/src/claim/claim.integration.test.ts` (devnet) |
+| Surplus value above the schedule | Surplus does not count as a match; the beneficiary can withdraw it on the first partial claim. | `frontend/lib/verifier.test.ts` (surplus case). **Declared limit**: the surplus is not protected on chain. |
+| Claim vs cancel race after `recovery_time` | None on chain (library design). | **Declared limit** (README). Not testable here. |
+| Malformed lock (the library does not validate a lock when it is created) | The verifier reads the inline datum and refuses to confirm; the claim builder rejects a UTxO with the wrong address, datum or none. Stranded funds remain until the recovery date. | `frontend/lib/datum.test.ts`; `off-chain/src/claim/claim.test.ts` ("rejects a UTxO that is not the row's"); `frontend/lib/verifier.test.ts` ("undecodable datum"). **Declared limit**: funds locked wrongly are stranded until recovery. |
+| Forged or abused receipt | Mint requires the issuer signature, the one-shot seed, a single 32-byte asset name (quantity 1) and the fee output; burn requires the issuer and exactly -1. | `on-chain/validators/vxfy_commitment.ak` (25 tests, `success_*` and `fail_*`); `off-chain/src/receipt/receipt.test.ts`; `off-chain/src/receipt/receipt.integration.test.ts` (devnet) |
+| Receipt read as proof of funding | `/verify` states in text (`frontend/app/verify/page.tsx`) that a receipt does not mean DAO approval or funding; funding is shown per row from evidence. Receipt states are strict: absent only on an explicit "not found", a provider problem is "unknown", quantity other than 1 is a mismatch. | `frontend/lib/receipt.test.ts` (states); the warning text itself is not covered by a test |
+| Key leakage | Provider key only in server env; browser reads through `/api/chain/*`. Mnemonics in gitignored `.env.local` or outside the repo; demo API never returns them. | `frontend/lib/chainProxy.test.ts`, `frontend/lib/chainAssetProxy.test.ts`; a manual secret scan of the tree and git history was done (no automated test) |
+| Demo server abused | Binds 127.0.0.1, needs `DEMO_SERVER=1`, preprod only, throwaway wallets. | **Declared limit**: demo mode is custodial and not a production design. |
+
+Other declared limits (README): full prefunding, one UTxO per beneficiary, pre-release library, `@meshsdk/core` vulnerabilities without a fix,
+"now" on chain is a lower bound of the tx validity, the data provider can lag.

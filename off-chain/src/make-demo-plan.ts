@@ -1,5 +1,5 @@
 // Generates the live demo plan (2 grants, releases staggered) from demo/accounts.json. ADA by default; a native token with --asset.
-//   npx tsx src/make-demo-plan.ts [--locker <addr_test1...>] [--start-in 3] [--duration 5] [--stagger 1] [--recovery-after 10] [--out plan.demo.json]
+//   npx tsx src/make-demo-plan.ts [--locker <addr_test1...>] [--start-in 3] [--duration 5] [--stagger 1] [--recovery-after 10] [--out plan.demo.json] [--beneficiaries <addr1>,<addr2>]
 //                                 [--asset <policyId>.<assetNameHex> --amounts 1000,500]
 // Times in MINUTES. --amounts: ADA (default 50,30) or, with --asset, token base units (positive integers).
 // Times are absolute POSIX ms, so generate it right before the demo.
@@ -39,14 +39,16 @@ if (assetFlag !== undefined && amountsFlag === undefined) throw new Error("--ass
 const asset = assetFlag === undefined ? { policyId: "", assetName: "" } : parseAssetFlag(assetFlag);
 const isToken = assetFlag !== undefined;
 const amounts = parseAmountsFlag(amountsFlag ?? "50,30", isToken ? "token" : "ada");
-const beneficiaries = ["b1", "b2"].filter((k) => acc[k] !== undefined);
-if (amounts.length > beneficiaries.length) throw new Error(`--amounts has ${amounts.length} values but demo/accounts.json has ${beneficiaries.length} receiving accounts`);
+// --beneficiaries addr1,addr2 overrides demo/accounts.json (use throwaway wallets you control to try real claims).
+const benFlag = text("beneficiaries");
+const benAddrs = benFlag !== undefined ? benFlag.split(",").map((x) => x.trim()).filter(Boolean) : ["b1", "b2"].filter((k) => acc[k] !== undefined).map((k) => acc[k]);
+if (amounts.length > benAddrs.length) throw new Error(`--amounts has ${amounts.length} values but there are ${benAddrs.length} receiving accounts`);
 
 const row = (i: number) => {
   const end = start + dur + i * stagger;
   return {
     id: `g${String(i + 1).padStart(2, "0")}`,
-    beneficiary: addressToCredential(acc[beneficiaries[i]]),
+    beneficiary: addressToCredential(benAddrs[i]),
     locker,
     asset,
     amount: amounts[i],

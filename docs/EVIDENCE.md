@@ -76,3 +76,15 @@ Same flow with a native token instead of ADA (the library's vesting supports any
 - Calendar: 30-minute window (ends 2026-12-12 06:25-06:26 UTC, recovery 20 minutes later).
 - Reproduce: `npm run demo-plan -- --locker <wallet> --asset <policyId>.<nameHex> --amounts 3000000,2000000 && npm run fund-plan`
 - No commitment receipt was minted for this plan (the receipt above belongs to the ADA plan).
+
+## End-to-end run through the demo server (`just demo-run`) — preprod, 2026-12-12
+
+One non-interactive command ran the whole flow against Cardano preprod: plan, commitment receipt, funding, public verification link and two real withdrawals by the beneficiaries. Command: `just demo-run --amounts 20,15 --ends 1,2 --start-in 8`.
+
+- Plan hash: `f2df3790050657270140a69c56dd19cfa53198c432433b441d332d187b0ea2fc` (2 grants, 20 ADA and 15 ADA, ending 1 and 2 minutes after the start).
+- Commitment receipt: policy `c55d3dc739796b553cba503fd285241baf2dd36bb79ca2e43ff817fb`, mint tx `437d346dd7848ced5d71501ab4fcd4a64c42a8a6ba1b7d6eb5aa2ea5a440392d`.
+- Funding: reservation tx `8cfa1380d9854c529ca7e04f8277ee0227b217b8db4364bd704328a0a6f52cd8`; g01 lock tx `4f329b2c76bd8bc29374b628495fa65471cd3c8abd18d95376749eb193ab5638#0`; g02 lock tx `daea217456b99113f1da712ccfb7059f08f19a6bda617175e8c69346b6d52dc0#0`.
+- Withdrawals (signed by the beneficiary wallets): g01 `4edb0c161eb07a5bc52a19785e3ffeb882300fae8302b4a7740029bdbce74e1e`; g02 `49b2bfb4aca2be8ccc0eb94fa2c1b7054ce97abddaf76a3f0918f9dfb9c6f511`.
+- Public check (no wallet): `/verify?plan=f2df3790050657270140a69c56dd19cfa53198c432433b441d332d187b0ea2fc&policy=c55d3dc739796b553cba503fd285241baf2dd36bb79ca2e43ff817fb&tx=4f329b2c76bd8bc29374b628495fa65471cd3c8abd18d95376749eb193ab5638%230%2Cdaea217456b99113f1da712ccfb7059f08f19a6bda617175e8c69346b6d52dc0%230` (served by the local demo server for this plan; the plan file lives in the server state, not in the repo).
+- Honest note on amounts: each claim pays what had vested at the chain's latest block time, which trails the wall clock by up to ~30 s. Both claims ran a few seconds after the row end and paid part of the grant (g01 12.743666 of 20 ADA, g02 11.778875 of 15 ADA); the rest stays claimable. The margin was raised to 35 s afterwards.
+- This run needs credentials and test funds (a funded preprod wallet and a Demeter key), so it is documented here instead of being part of `just test`.

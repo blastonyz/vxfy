@@ -9,6 +9,8 @@ export default function Nav() {
         <Link href="/">Home</Link>
         <Link href="/batch">DAO batch</Link>
         <Link href="/claim">Beneficiary</Link>
+        <Link href="/plan">Plan</Link>
+        <Link href="/demo">Demo</Link>
         <Link href="/verify">Verify</Link>
       </nav>
       <WalletButton />

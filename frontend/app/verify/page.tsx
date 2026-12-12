@@ -7,6 +7,7 @@ import { ASSET_DECIMALS, EXPLORER_TX_URL, PLAN_URL, PROVIDER_KIND, RECEIPT_POLIC
 import { assetLabel, formatLocalDateTime, formatUnits, shortHex } from "../../lib/format";
 import { parseAndHashPlan } from "../../lib/plan";
 import { createProvider } from "../../lib/provider";
+import { loadPlanForVerify, resolvePolicy } from "../../lib/verifyInputs";
 import type { Plan, ReceiptReport, RowReport, StrayOutput } from "../../lib/types";
 import { describeError } from "../../lib/usePlan";
 import { parseTxRefs, verifyFromRefsDetailed, verifyReceiptFromProvider } from "../../lib/verifier";
@@ -21,6 +22,7 @@ type Result =
 function Verify() {
   const params = useSearchParams();
   const linkHash = (params.get("plan") ?? "").trim().toLowerCase();
+  const policy = resolvePolicy(params.get("policy"), RECEIPT_POLICY_ID);
   // A raw "#" in the link starts the URL fragment and the browser cuts the query there, so links like
   // ...&tx=aaa#0,bbb#0 arrive as tx="aaa" + hash "#0,bbb#0". Re-join them so such links still work.
   const rawHash = typeof window === "undefined" ? "" : window.location.hash;
@@ -35,16 +37,15 @@ function Verify() {
       try {
         // 1. Plan: fetch from the stable URL, RECOMPUTE the hash, compare with the link.
         //    No wallet and no local state anywhere in this page.
-        const r = await fetch(PLAN_URL, { cache: "no-store" });
-        if (!r.ok) throw new Error(`Could not load the plan from ${PLAN_URL} (${r.status})`);
-        const { plan, hash } = parseAndHashPlan(await r.text());
+        const src = await loadPlanForVerify({ linkHash, providerKind: PROVIDER_KIND, planUrl: PLAN_URL });
+        const { plan, hash } = parseAndHashPlan(src.text);
         if (hash !== linkHash) return alive && setRes({ kind: "mismatch", linkHash, fileHash: hash });
         // 3. Funding: provider in public view (never touches local state).
         const { refs, invalid } = parseTxRefs(txParam);
-        const provider = createProvider(plan, { publicView: true });
+        const provider = createProvider(plan, { publicView: true, receiptPolicyId: policy.policyId });
         const [{ reports, strays }, receipt] = await Promise.all([
           verifyFromRefsDetailed(plan, provider, refs),
-          verifyReceiptFromProvider(hash, provider, RECEIPT_POLICY_ID),
+          verifyReceiptFromProvider(hash, provider, policy.policyId),
         ]);
         if (alive) setRes({ kind: "ok", plan, hash, reports, strays, receipt, invalidRefs: invalid });
       } catch (e) {
@@ -54,7 +55,7 @@ function Verify() {
     return () => {
       alive = false;
     };
-  }, [linkHash, txParam]);
+  }, [linkHash, policy.policyId, txParam]);
 
   return (
     <>
@@ -73,12 +74,12 @@ function Verify() {
           <div>Hash of file: <code>{res.fileHash}</code></div>
         </div>
       )}
-      {res.kind === "ok" && <Report res={res} fileHash={fileHash} setFileHash={setFileHash} />}
+      {res.kind === "ok" && <Report res={res} fileHash={fileHash} setFileHash={setFileHash} policyNote={policy.note ?? (policy.fromLink ? "Receipt policy ID taken from the link (public data): check it matches the one the issuer published." : undefined)} />}
     </>
   );
 }
 
-function Report({ res, fileHash, setFileHash }: { res: Extract<Result, { kind: "ok" }>; fileHash: string | null; setFileHash: (h: string | null) => void }) {
+function Report({ res, fileHash, setFileHash, policyNote }: { res: Extract<Result, { kind: "ok" }>; fileHash: string | null; setFileHash: (h: string | null) => void; policyNote?: string }) {
   const c = computeCoverage(res.plan, res.reports);
   return (
     <>
@@ -108,6 +109,7 @@ function Report({ res, fileHash, setFileHash }: { res: Extract<Result, { kind: "
 
       <h2>2. Commitment receipt</h2>
       <ReceiptCard receipt={res.receipt} />
+      {policyNote && <div className="muted">{policyNote}</div>}
 
       <h2>3. Funding</h2>
       <div className="card">

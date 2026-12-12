@@ -102,6 +102,8 @@ export interface ProviderOptions {
   publicView?: boolean;
   /** Mock only. Default for the MockProvider class is "partial"; createProvider passes MOCK_SCENARIO. */
   scenario?: "partial" | "wrong-schedule";
+  /** Real provider only: receipt policy ID (56 hex) from the link, overriding NEXT_PUBLIC_RECEIPT_POLICY_ID. */
+  receiptPolicyId?: string;
 }
 
 export function createProvider(plan: Plan, opts: ProviderOptions = {}): ChainProvider {
@@ -110,7 +112,7 @@ export function createProvider(plan: Plan, opts: ProviderOptions = {}): ChainPro
       return new MockProvider(plan, { scenario: MOCK_SCENARIO, ...opts });
     case "blockfrost":
       // Read path only (/verify). The key stays on the server: see app/api/chain/tx/[hash]/route.ts.
-      return new ChainReadProvider(plan, { baseUrl: CHAIN_API_BASE, lockAddress: LOCK_ADDRESS, receiptPolicyId: RECEIPT_POLICY_ID });
+      return new ChainReadProvider(plan, { baseUrl: CHAIN_API_BASE, lockAddress: LOCK_ADDRESS, receiptPolicyId: opts.receiptPolicyId ?? RECEIPT_POLICY_ID });
     // TODO(real): case "koios": return new KoiosProvider(...)  (https://preprod.koios.rest/api/v1)
     default:
       throw new Error(`Provider "${PROVIDER_KIND}" is not implemented yet (use "mock" or "blockfrost").`);

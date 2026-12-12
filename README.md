@@ -25,11 +25,11 @@ A team or DAO treasury funds **fixed-amount, fixed-term, prefunded grants** as l
 | --- | --- |
 | Plan schema, hash, bech32 address parsing (shared by frontend and off-chain) | Done, tested |
 | Per-row funder with reserved inputs and chain reconciliation | Done. Tested on a local Yaci devnet and **run on preprod** (see [docs/EVIDENCE.md](docs/EVIDENCE.md)) |
-| Frontend (`/batch`, `/verify`, `/claim`, CIP-30 wallet connection) | Built, but runs with a **mock provider**. The real chain provider and signing are not wired yet |
-| Beneficiary claim transaction builder (real) | **Not built yet** |
-| Own validator (`vxfy_commitment` receipt) with team-written tests | **Not built yet.** `on-chain/validators/` still holds only the `cardano-init` gift card template |
-
-Anything marked "not built yet" is planned, not delivered. The deployed-addresses table below is filled in only for things that exist on preprod.
+| Public verifier (`/verify`) | Reads confirmed Preprod funding outputs through a server-side provider. The home page links to both funded campaigns, ADA and tUSDM. |
+| Batch and beneficiary screens | Simulation in mock mode. Use the off-chain CLI for Preprod funding and withdrawals. |
+| Beneficiary claim transaction builder | Implemented as `npm run claim-grant` in `off-chain/` and tested on devnet. **Not yet run on preprod** (pending the demo run). |
+| Demo server and `/plan`, `/demo` pages | One-click end-to-end run on preprod with throwaway custodial wallets (see "Run the demo"). |
+| Own validator (`vxfy_commitment` receipt) | Implemented with team-written tests. The ADA campaign receipt was minted on Preprod. |
 
 ## Run it
 
@@ -41,7 +41,7 @@ just test         # plan sync check, on-chain, off-chain, then the devnet integr
 just frontend     # install (npm ci --ignore-scripts), build and serve the frontend (Next.js)
 ```
 
-Frontend: copy `frontend/.env.example` to `frontend/.env.local` first (all values there are public and non-secret; defaults use the mock provider). `just frontend` serves with `next start`, by default on port 3000.
+For the live verifier, copy `frontend/.env.example` to `frontend/.env.local` and set `DEMETER_API_KEY` to your Preprod provider key. See the example for the endpoint and header settings. The key stays on the server. Run `just frontend`, open `http://localhost:3000` and select **Verify the ADA campaign** or **Verify the tUSDM campaign**. Each should show **2 of 2 grants confirmed**. Verification requires a provider key and network access. It does not require a wallet or test funds.
 
 `just test-integration` needs the Yaci DevKit devnet that `devnet/Justfile` starts and stops itself.
 
@@ -63,6 +63,26 @@ npm run fund-plan                              # reservation tx + one lock tx pe
 
 Never put a real seed phrase or key in this repository. The root `.env` is committed on purpose and must hold no secrets.
 
+## Run the demo (preprod, one click)
+
+> **Demo mode is not a production design.** The demo server holds throwaway preprod wallets (the funder and two beneficiaries) and signs for them, so the browser needs no wallet. Never put a real seed or key in these files. Mnemonics are never printed or returned by the API and the beneficiary wallets live outside the repository (`~/vxfy-bene/`).
+
+```bash
+# once: create the two throwaway beneficiary wallets (never overwrites) and print their addresses
+just demo-setup
+# fund the funder wallet (npm run new-wallet / check-chain, see above) and both printed beneficiary
+# addresses with preprod tADA from the faucet (Preprod, not Preview); 20 tADA each beneficiary is enough for fees and collateral
+
+# terminal 1
+just demo-server        # 127.0.0.1:8787, preprod only, requires DEMO_SERVER=1 (set by the recipe)
+# terminal 2
+just frontend           # then open http://localhost:3000/demo
+```
+
+`/plan` builds a plan from beneficiary rows and shows its canonical JSON and hash. `/demo` runs the guided flow: plan, certificate (receipt), funding, verification link, then timed withdrawals (first row at +1 minute, second at +2 minutes). The API contract is in [docs/DEMO-API.md](docs/DEMO-API.md). Frontend env: copy `frontend/.env.example` to `frontend/.env.local`.
+
+**Organizer confirmation (2026-12-11, Spanish channel of the hackathon Discord):** a validator of the team's own, for any purpose, is valid for the contest; the idea is that teams build their own protocols using the library as parts.
+
 ## Deployed on preprod
 
 | Item | Value |
@@ -76,7 +96,11 @@ Never put a real seed phrase or key in this repository. The root `.env` is commi
 
 - **Full prefunding.** Each grant must be locked in full up front. Nothing streams funds into grants.
 - **One UTxO per beneficiary.** One lock output per grant.
-- **Demo is ADA only** (lovelace; minimum 2 ADA per row). Non-ADA assets are supported by the plan format but were not exercised on preprod.
+- **ADA and one native token.** ADA rows (minimum 2 ADA) and tUSDM rows (exact token amount plus about 2 ADA) were funded on preprod. No other token was tried; token decimals were not verified.
+- **Claim not yet run on preprod.** `claim-grant` is tested on a local devnet only until the demo run is done; the browser `/claim` screen is a simulation.
+- **One receipt policy per plan.** The receipt policy takes a one-shot seed UTxO as a parameter, so every plan has its own policy ID. A receipt proves only that the issuer signed the plan hash and paid the fee, not DAO approval and not funding.
+- **Demo mode is custodial.** The server signs with throwaway wallets; this is for the demo only.
+- Threat model: [docs/threat-model.md](docs/threat-model.md).
 - **Claim vs cancel race.** Once the recovery time has passed, the locker can cancel while the beneficiary can still claim; whichever transaction lands first wins.
 - **Pre-release library.** `contracts-library-aiken` v0.1.0 and `@contracts-library/meshjs` 0.2.0 are pre-release and not audited.
 - **Known dependency vulnerabilities.** `npm audit` in `off-chain/` reports 7 vulnerabilities, all from the `@meshsdk/core` dependency chain (undici, busboy, utxorpc), with no fix available at the pinned version. The frontend reported 0.
@@ -96,14 +120,14 @@ None of this has been validated with customers.
 
 ```
 vxfy/
-├── Justfile        # build / test / frontend / sync-plan / check-plan
+├── Justfile        # build / test / frontend / demo-setup / demo-server / sync-plan / check-plan
 ├── on-chain/       # Aiken (v1.1.24, Plutus v3)
 ├── off-chain/      # MeshJS funder and plan scripts (TypeScript)
 ├── frontend/       # Next.js app; frontend/lib is the source of truth for the plan code
 ├── devnet/         # Yaci DevKit integration test
 ├── blueprint/      # CIP-57 blueprint produced by the on-chain build
-├── scripts/        # sync-plan.mjs: copies frontend/lib plan code into off-chain/src/plan
-├── docs/           # EVIDENCE.md
+├── scripts/        # sync-plan.mjs (copies frontend/lib plan code into off-chain/src/plan), clean-clone-check.sh
+├── docs/           # EVIDENCE.md, DEMO-API.md, threat-model.md
 └── spec/           # protocol notes
 ```
 

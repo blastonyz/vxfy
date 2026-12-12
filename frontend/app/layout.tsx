@@ -5,7 +5,7 @@ import { WalletProvider } from "../components/WalletProvider";
 
 export const metadata: Metadata = {
   title: "Vxfy - prefunded grants, publicly verifiable",
-  description: "Raw frontend (mock provider) for Vxfy, Cardano DevX hackathon.",
+  description: "Verify which grants were funded on Cardano Preprod.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

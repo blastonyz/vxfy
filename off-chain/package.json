@@ -38,11 +38,15 @@
     "check-chain": "tsx src/check-chain.ts",
     "fund-plan": "tsx src/fund-plan.ts",
     "test:claim": "vitest run src/claim",
+    "demo-server": "DEMO_SERVER=1 tsx src/demo-server/main.ts",
+    "demo-setup": "tsx src/demo-setup.ts",
+    "test:demo": "vitest run src/demo-server",
     "claim-grant": "tsx src/claim-grant.ts",
     "test:receipt": "vitest run src/receipt",
     "mint-receipt": "tsx src/mint-receipt.ts",
     "test:test-token": "vitest run src/testtoken",
-    "mint-test-token": "tsx src/mint-test-token.ts"
+    "mint-test-token": "tsx src/mint-test-token.ts",
+    "demo-e2e": "tsx src/demo-e2e.ts"
   },
   "dependencies": {
     "@contracts-library/meshjs": "0.2.0",

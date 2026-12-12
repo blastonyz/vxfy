@@ -40,6 +40,28 @@ frontend:
     @echo '{{BOLD + CYAN}}▶ frontend · build + start · Next.js{{NORMAL}}'
     @just -f frontend/Justfile start
 
+# --- Demo mode (preprod only; throwaway custodial wallets on the server, NOT a production design) ---
+# Two terminals: `just demo-server` in one, `just frontend` in the other. First time: `just demo-setup`, then fund the printed addresses from the Preprod faucet.
+demo-setup:
+    @echo '{{BOLD + CYAN}}▶ demo · setup · throwaway beneficiary wallets{{NORMAL}}'
+    cd off-chain && npm ci --ignore-scripts && npm run demo-setup
+
+demo-server:
+    @echo '{{BOLD + CYAN}}▶ demo · server · 127.0.0.1:8787{{NORMAL}}'
+    cd off-chain && DEMO_SERVER=1 npm run demo-server
+
+# One command, no second terminal: starts the demo server if needed, runs the preprod end-to-end flow, stops what it started.
+# Example: just demo-run --amounts 40,30 --ends 1,2 --start-in 8
+demo-run *args:
+    @echo '{{BOLD + CYAN}}▶ demo · run · server + end-to-end flow on preprod{{NORMAL}}'
+    bash scripts/demo-run.sh {{args}}
+
+# Prints how to start the demo (a recipe cannot hold two long-running processes in the foreground).
+demo:
+    @echo "Terminal 1: just demo-server"
+    @echo "Terminal 2: just frontend    (then open http://localhost:3000/demo)"
+    @echo "First time only: just demo-setup, then fund the printed addresses (Preprod faucet)."
+
 # --- Shared plan code (frontend/lib is the source of truth; off-chain/src/plan is a generated copy) ---
 sync-plan:
     node scripts/sync-plan.mjs
