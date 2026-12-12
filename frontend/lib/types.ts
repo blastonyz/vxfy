@@ -97,3 +97,12 @@ export interface StrayOutput {
   /** From the datum, when readable: the locker can recover it only after this (POSIX ms). */
   recoveryTime?: number;
 }
+
+/** State of the commitment receipt (vxfy_commitment) for a plan hash. "unknown" is a provider problem, never "absent". */
+export type ReceiptReport =
+  | { status: "not-configured"; reason?: string }
+  | { status: "not-checked" }
+  | { status: "absent"; policyId: string; assetName: string }
+  | { status: "found"; policyId: string; assetName: string; mintTxHash?: string }
+  | { status: "mismatch"; policyId: string; assetName: string; quantity: string; reason: string }
+  | { status: "unknown"; reason: string };

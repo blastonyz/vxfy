@@ -3,7 +3,7 @@
 //   npm run fund-plan -- [plan.demo.json]
 import { readFileSync } from "node:fs";
 import { createWalletFromEnv, FileStore, loadEnv, resolveNetwork, waitForTx } from "./node.js";
-import { FundingLedger, VestingFunder } from "./funding/index.js";
+import { FundingLedger, VestingFunder, describeShortfalls, walletShortfalls } from "./funding/index.js";
 import { addressToCredential } from "./plan/address.js";
 import { parseAndHashPlan } from "./plan/plan.js";
 
@@ -35,6 +35,10 @@ const funder = new VestingFunder({ provider, network, wallet, plan, ledger });
 console.log(`plan ${hash}\nwallet ${me}\nledger ${ledgerFile}\nvesting address ${funder.vestingAddress}`);
 
 if (ledger.rowsWithoutReservation().length > 0) {
+  // Before building anything: the wallet must hold every token (exact base units) and the ADA the reservation needs.
+  const needy = new Set(ledger.rowsWithoutReservation());
+  const short = walletShortfalls(plan.allocations.filter((x) => needy.has(x.id)), await provider.fetchAddressUTxOs(me));
+  if (short.length > 0) throw new Error(`The wallet cannot fund this plan:\n${describeShortfalls(short)}\nTop up ${me} and run it again (nothing was built or sent).`);
   const reservation = await funder.buildReservationTx();
   console.log(`reservation tx ${reservation.txHash} (fee ${reservation.fee})`);
   await reservation.sign();

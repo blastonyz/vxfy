@@ -134,6 +134,77 @@
       ],
       "compiledCode": "5903c0010100222229800aba4aba2aba1aba0aab9faab9eaab9dab9a9bae0059bae0049bae0039bae00248888888888896600264653001300c00198061806800cdc3a4005300c0024888966002600460186ea800e2653001301100198089809000cc8c8cc004004dd59809980a180a180a180a18081baa0042259800800c00e26464b30013372201e00315980099b8f00f00189bab3013002802a022899802002180b801a022375c60220026028002809052f5bded8c09112cc004c054006264b30019800980398089baa301530123754664464b30013002301437540031323259800980d8014400e2c80c0c966002602e00315980099b8948010c0580062d1300c301600140551640606ea8c064004c054dd5000c59013180b980a1baa325980099b8748010c050dd5000c4c8c9660026008602c6ea800a26464646644b3001302000389919912cc004c03000a26464b30013025002801c590221811800980f9baa0038acc004c05000a2b3001301f37540070018b20408b203a407460386ea80044c966002601600313232598009812001402a2c8108dd69811000980f1baa0048acc004c04c0062b3001301e37540090088b203e8b2038407060386ea800cc07c0122c80e8c074004c07400cc074004c070004c05cdd50014590150800980c180a9baa0018b202630173018301830143754600460286ea8c8cc004004dd6180c180c980a9baa00922325980099912cc00400a29422653001301d301e001992cc004c020c068dd5000c4dd6980d980f1bab301e301b3754003148001019180e800cdd5801a444b30010018acc004cdd780180344cc01400920008a50406d1325980099baf4c1014000301d0018acc004cc01800cdd6980f18109bab301e001899baf004374c604400514a080e22b30013300600348002266ebc01001e294101c203830200014078329800800cdd59804180d1baa3008301a3754009223301e0023301e374c00297ae04004444b3001002899800a6103d87a80004bd6f7b63044c8cc896600266e452201000028acc004cdc7a4410000289980219ba548000cc084c07c00d2f5c00031330044c103d87a80000054075198008034006446600c0046604600a002803101d1bae301c0013021003301f002407514a114a114a080f0dd31980c99bb037520246e98cc064cdd81ba90114c010101004bd6f7b63025eb7bdb1808928c4006266006006603600480a8c0640048c058c05c004dc3a40014a14a280822b30013370e90009bad3012001899b8f375c602200201f14a080822941010180a000c590120c034dd5001c5900b0c030004c01cdd5006c52689b2b200a1",
       "hash": "f214370adac93600cf279fb5894a404ef5ee9cd07ffb6166b5bcd103"
+    },
+    {
+      "title": "vxfy_commitment.vxfy_commitment.mint",
+      "redeemer": {
+        "title": "rdmr",
+        "schema": {
+          "$ref": "#/definitions/vxfy_commitment~1Action"
+        }
+      },
+      "parameters": [
+        {
+          "title": "issuer",
+          "schema": {
+            "$ref": "#/definitions/ByteArray"
+          }
+        },
+        {
+          "title": "fee_address",
+          "schema": {
+            "$ref": "#/definitions/cardano~1address~1Address"
+          }
+        },
+        {
+          "title": "fee_lovelace",
+          "schema": {
+            "$ref": "#/definitions/Int"
+          }
+        },
+        {
+          "title": "seed",
+          "schema": {
+            "$ref": "#/definitions/cardano~1transaction~1OutputReference"
+          }
+        }
+      ],
+      "compiledCode": "590242010100222229800aba2aba1aab9faab9eaab9dab9a9bae0059bad0034888888896600264653001300900198049805000cdc3a400130090024888966002600460146ea800e2646644b300130050018acc004c038dd5003c00a2c807a2b30013370e9001000c566002601c6ea801e00516403d16403080604c8c8cc88c9660026028003132332259800980598099baa00d8992cc00400a2b3001330013758602e012466ebcc060c058dd500080dc56600266e1d20020038acc004cdc3a40806e34dd7180a00244cc004dd6180b80412cc004cdd7980c180b1baa00101d899b89012323322330020020012259800800c00e26464b300133722911000018acc004cdc7a4410000189bad301b002802a032899802002180f001a032375c6032002603600280d0cc020dd5980c980d180b9baa002489001480022941014452820268a50404d14a0809a2941013111919800800801912cc00400629422b30013003301a0018a51899801001180d800a02c4065159800800c4cdc3a400200514a080910121bad301200132330010013758602a602c602c602c602c00a44b30010018a508acc004cdc79bae30160010118a51899801001180b800a02440546026003164048660026eacc048008014c044c04400488c8c8cc0040040108966002003003899192cc004cdc8803000c56600266e3c01800626eacc05400a00a809a26600800860300068098dd71809800980a800a02814bd6f7b6301808180800098061baa002300b375400a6eb8c034c02cdd5001c590090c024004c014dd5004c52689b2b20061",
+      "hash": "fbccb0d78ddfbacb5058b117ba82e92954c88a57c5a6d257b394c69d"
+    },
+    {
+      "title": "vxfy_commitment.vxfy_commitment.else",
+      "redeemer": {
+        "schema": {}
+      },
+      "parameters": [
+        {
+          "title": "issuer",
+          "schema": {
+            "$ref": "#/definitions/ByteArray"
+          }
+        },
+        {
+          "title": "fee_address",
+          "schema": {
+            "$ref": "#/definitions/cardano~1address~1Address"
+          }
+        },
+        {
+          "title": "fee_lovelace",
+          "schema": {
+            "$ref": "#/definitions/Int"
+          }
+        },
+        {
+          "title": "seed",
+          "schema": {
+            "$ref": "#/definitions/cardano~1transaction~1OutputReference"
+          }
+        }
+      ],
+      "compiledCode": "590242010100222229800aba2aba1aab9faab9eaab9dab9a9bae0059bad0034888888896600264653001300900198049805000cdc3a400130090024888966002600460146ea800e2646644b300130050018acc004c038dd5003c00a2c807a2b30013370e9001000c566002601c6ea801e00516403d16403080604c8c8cc88c9660026028003132332259800980598099baa00d8992cc00400a2b3001330013758602e012466ebcc060c058dd500080dc56600266e1d20020038acc004cdc3a40806e34dd7180a00244cc004dd6180b80412cc004cdd7980c180b1baa00101d899b89012323322330020020012259800800c00e26464b300133722911000018acc004cdc7a4410000189bad301b002802a032899802002180f001a032375c6032002603600280d0cc020dd5980c980d180b9baa002489001480022941014452820268a50404d14a0809a2941013111919800800801912cc00400629422b30013003301a0018a51899801001180d800a02c4065159800800c4cdc3a400200514a080910121bad301200132330010013758602a602c602c602c602c00a44b30010018a508acc004cdc79bae30160010118a51899801001180b800a02440546026003164048660026eacc048008014c044c04400488c8c8cc0040040108966002003003899192cc004cdc8803000c56600266e3c01800626eacc05400a00a809a26600800860300068098dd71809800980a800a02814bd6f7b6301808180800098061baa002300b375400a6eb8c034c02cdd5001c590090c024004c014dd5004c52689b2b20061",
+      "hash": "fbccb0d78ddfbacb5058b117ba82e92954c88a57c5a6d257b394c69d"
     }
   ],
   "definitions": {
@@ -146,6 +217,145 @@
     },
     "Int": {
       "dataType": "integer"
+    },
+    "Option<cardano/address/StakeCredential>": {
+      "title": "Option",
+      "anyOf": [
+        {
+          "title": "Some",
+          "description": "An optional value.",
+          "dataType": "constructor",
+          "index": 0,
+          "fields": [
+            {
+              "$ref": "#/definitions/cardano~1address~1StakeCredential"
+            }
+          ]
+        },
+        {
+          "title": "None",
+          "description": "Nothing.",
+          "dataType": "constructor",
+          "index": 1,
+          "fields": []
+        }
+      ]
+    },
+    "aiken/crypto/ScriptHash": {
+      "title": "ScriptHash",
+      "dataType": "bytes"
+    },
+    "aiken/crypto/VerificationKeyHash": {
+      "title": "VerificationKeyHash",
+      "dataType": "bytes"
+    },
+    "cardano/address/Address": {
+      "title": "Address",
+      "description": "A Cardano `Address` typically holding one or two credential references.\n\n Note that legacy bootstrap addresses (a.k.a. 'Byron addresses') are\n completely excluded from Plutus contexts. Thus, from an on-chain\n perspective only exists addresses of type 00, 01, ..., 07 as detailed\n in [CIP-0019 :: Shelley Addresses](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0019/#shelley-addresses).",
+      "anyOf": [
+        {
+          "title": "Address",
+          "dataType": "constructor",
+          "index": 0,
+          "fields": [
+            {
+              "title": "payment_credential",
+              "$ref": "#/definitions/cardano~1address~1PaymentCredential"
+            },
+            {
+              "title": "stake_credential",
+              "$ref": "#/definitions/Option<cardano~1address~1StakeCredential>"
+            }
+          ]
+        }
+      ]
+    },
+    "cardano/address/Credential": {
+      "title": "Credential",
+      "description": "A general structure for representing an on-chain `Credential`.\n\n Credentials are always one of two kinds: a direct public/private key\n pair, or a script (native or Plutus).",
+      "anyOf": [
+        {
+          "title": "VerificationKey",
+          "dataType": "constructor",
+          "index": 0,
+          "fields": [
+            {
+              "$ref": "#/definitions/aiken~1crypto~1VerificationKeyHash"
+            }
+          ]
+        },
+        {
+          "title": "Script",
+          "dataType": "constructor",
+          "index": 1,
+          "fields": [
+            {
+              "$ref": "#/definitions/aiken~1crypto~1ScriptHash"
+            }
+          ]
+        }
+      ]
+    },
+    "cardano/address/PaymentCredential": {
+      "title": "PaymentCredential",
+      "description": "A general structure for representing an on-chain `Credential`.\n\n Credentials are always one of two kinds: a direct public/private key\n pair, or a script (native or Plutus).",
+      "anyOf": [
+        {
+          "title": "VerificationKey",
+          "dataType": "constructor",
+          "index": 0,
+          "fields": [
+            {
+              "$ref": "#/definitions/aiken~1crypto~1VerificationKeyHash"
+            }
+          ]
+        },
+        {
+          "title": "Script",
+          "dataType": "constructor",
+          "index": 1,
+          "fields": [
+            {
+              "$ref": "#/definitions/aiken~1crypto~1ScriptHash"
+            }
+          ]
+        }
+      ]
+    },
+    "cardano/address/StakeCredential": {
+      "title": "StakeCredential",
+      "description": "Represent a type of object that can be represented either inline (by hash)\n or via a reference (i.e. a pointer to an on-chain location).\n\n This is mainly use for capturing pointers to a stake credential\n registration certificate in the case of so-called pointer addresses.",
+      "anyOf": [
+        {
+          "title": "Inline",
+          "dataType": "constructor",
+          "index": 0,
+          "fields": [
+            {
+              "$ref": "#/definitions/cardano~1address~1Credential"
+            }
+          ]
+        },
+        {
+          "title": "Pointer",
+          "dataType": "constructor",
+          "index": 1,
+          "fields": [
+            {
+              "title": "slot_number",
+              "$ref": "#/definitions/Int"
+            },
+            {
+              "title": "transaction_index",
+              "$ref": "#/definitions/Int"
+            },
+            {
+              "title": "certificate_index",
+              "$ref": "#/definitions/Int"
+            }
+          ]
+        }
+      ]
     },
     "cardano/assets/AssetName": {
       "title": "AssetName",
@@ -179,6 +389,24 @@
     "giftcard/Action": {
       "title": "Action",
       "description": "Redeemer for the gift-card minting policy.",
+      "anyOf": [
+        {
+          "title": "Mint",
+          "dataType": "constructor",
+          "index": 0,
+          "fields": []
+        },
+        {
+          "title": "Burn",
+          "dataType": "constructor",
+          "index": 1,
+          "fields": []
+        }
+      ]
+    },
+    "vxfy_commitment/Action": {
+      "title": "Action",
+      "description": "Redeemer for the commitment policy.",
       "anyOf": [
         {
           "title": "Mint",

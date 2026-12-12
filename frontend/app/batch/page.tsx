@@ -4,7 +4,7 @@ import PlanLoader from "../../components/PlanLoader";
 import StatusBadge from "../../components/StatusBadge";
 import { computeCoverage, formatAmountCoverage, formatRowsCoverage } from "../../lib/coverage";
 import { ASSET_DECIMALS } from "../../lib/config";
-import { assetLabel, formatDate, formatUnits, shortHex } from "../../lib/format";
+import { assetLabel, formatLocalDateTime, formatUnits, shortHex } from "../../lib/format";
 import { resetMockState } from "../../lib/mockProvider";
 import { createProvider, type ChainProvider } from "../../lib/provider";
 import type { ChainOutput, Plan, RowReport, StrayOutput } from "../../lib/types";
@@ -83,7 +83,7 @@ function Batch({ plan, hash }: { plan: Plan; hash: string }) {
           <span>Issuer</span>
           <code>{shortHex(plan.issuer)}</code>
           <span>Recover unclaimed balance</span>
-          <b>from {formatDate(maxRecovery)} (by the locker)</b>
+          <b>from {formatLocalDateTime(maxRecovery)} (by the locker)</b>
         </div>
       </div>
 
@@ -108,7 +108,7 @@ function Batch({ plan, hash }: { plan: Plan; hash: string }) {
                 <td>{i + 1} <span className="muted">{row.id}</span></td>
                 <td className="mono">{shortHex(row.beneficiary.hash)}</td>
                 <td>{formatUnits(BigInt(row.amount))} {assetLabel(row.asset)}</td>
-                <td>{formatDate(row.startTime)} {"->"} {formatDate(row.endTime)}</td>
+                <td>{formatLocalDateTime(row.startTime)} {"->"} {formatLocalDateTime(row.endTime)}</td>
                 <td>
                   {rep ? <StatusBadge report={rep} /> : "Loading..."}
                   {rep?.reason && <div className="muted">{rep.reason}</div>}
@@ -141,7 +141,7 @@ function Batch({ plan, hash }: { plan: Plan; hash: string }) {
                   <td className="mono">{shortHex(s.evidence.txHash)}#{s.evidence.outputIndex}</td>
                   <td>{s.rowId ?? "none"}</td>
                   <td>{s.reason}</td>
-                  <td>{s.recoveryTime ? formatDate(s.recoveryTime) : "unknown"}</td>
+                  <td>{s.recoveryTime ? formatLocalDateTime(s.recoveryTime) : "unknown"}</td>
                 </tr>
               ))}
             </tbody>

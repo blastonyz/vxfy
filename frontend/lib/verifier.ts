@@ -1,5 +1,6 @@
-import type { ChainOutput, Plan, PlanRow, RowReport, StrayOutput } from "./types";
-import type { ChainProvider } from "./provider";
+import type { ChainOutput, Plan, PlanRow, ReceiptReport, RowReport, StrayOutput } from "./types";
+import type { ChainProvider, ReceiptLookup } from "./provider";
+import { POLICY_ID_RE } from "./chainWire";
 
 export interface TxRef {
   txHash: string;
@@ -174,4 +175,52 @@ export function findStrays(plan: Plan, outputs: ChainOutput[], lockAddress: stri
           : "inline datum missing or not decodable";
       return { evidence: { txHash: o.txHash, outputIndex: o.outputIndex }, rowId: near?.id, reason, recoveryTime: d?.recoveryTime };
     });
+}
+
+/** Receipt unit = policy id + asset name; the asset name is the 32-byte plan hash, whose hex is the 64-hex hash itself. null if either is malformed. */
+export function receiptUnit(policyId: string, planHash: string): string | null {
+  const p = policyId.toLowerCase(), h = planHash.toLowerCase();
+  return POLICY_ID_RE.test(p) && TX_HASH.test(h) ? p + h : null;
+}
+
+/**
+ * Pure interpretation of a receipt lookup. Order matters:
+ *  mock provider -> not-checked; no/invalid policy id -> not-configured; no lookup available -> not-checked;
+ *  provider problem or an answer about another asset -> unknown (NEVER absent); exists:false -> absent;
+ *  exists with quantity exactly 1 -> found; any other quantity (including 0 = burned) -> mismatch.
+ * "found" says the issuer minted this plan hash under the configured policy. It does not recompute the policy id
+ * from its parameters and says nothing about DAO approval or funding.
+ */
+export function verifyReceipt(a: { planHash: string; policyId: string; providerKind: ChainProvider["kind"]; lookup: ReceiptLookup | null }): ReceiptReport {
+  if (a.providerKind === "mock") return { status: "not-checked" };
+  const policyId = a.policyId.trim().toLowerCase();
+  if (!policyId) return { status: "not-configured" };
+  const unit = receiptUnit(policyId, a.planHash);
+  if (!unit) return { status: "not-configured", reason: "configured policy id or plan hash is not valid hex of the expected length" };
+  if (!a.lookup) return { status: "not-checked" };
+  if (!a.lookup.ok) return { status: "unknown", reason: a.lookup.error };
+  if (a.lookup.unit !== unit) return { status: "unknown", reason: "the provider answered about a different asset" };
+  const assetName = a.planHash.toLowerCase();
+  if (!a.lookup.exists) return { status: "absent", policyId, assetName };
+  if (a.lookup.quantity === "1") return { status: "found", policyId, assetName, mintTxHash: a.lookup.mintTxHash };
+  return {
+    status: "mismatch",
+    policyId,
+    assetName,
+    quantity: a.lookup.quantity,
+    reason: a.lookup.quantity === "0" ? "the receipt was burned (quantity 0)" : `quantity is ${a.lookup.quantity}, expected exactly 1`,
+  };
+}
+
+/** Looks the receipt up through the provider (when it can) and interprets it. Never throws: a failure is "unknown". */
+export async function verifyReceiptFromProvider(planHash: string, provider: ChainProvider, policyId: string): Promise<ReceiptReport> {
+  let lookup: ReceiptLookup | null = null;
+  if (provider.kind !== "mock" && policyId.trim() && provider.getReceipt) {
+    try {
+      lookup = await provider.getReceipt(planHash);
+    } catch (e) {
+      lookup = { ok: false, error: `provider failure: ${e instanceof Error ? e.message : String(e)}` };
+    }
+  }
+  return verifyReceipt({ planHash, policyId, providerKind: provider.kind, lookup });
 }

@@ -3,20 +3,20 @@ import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import StatusBadge from "../../components/StatusBadge";
 import { computeCoverage, formatAmountCoverage, formatRowsCoverage } from "../../lib/coverage";
-import { ASSET_DECIMALS, PLAN_URL, PROVIDER_KIND } from "../../lib/config";
-import { assetLabel, formatDate, formatUnits, shortHex } from "../../lib/format";
+import { ASSET_DECIMALS, EXPLORER_TX_URL, PLAN_URL, PROVIDER_KIND, RECEIPT_POLICY_ID } from "../../lib/config";
+import { assetLabel, formatLocalDateTime, formatUnits, shortHex } from "../../lib/format";
 import { parseAndHashPlan } from "../../lib/plan";
 import { createProvider } from "../../lib/provider";
-import type { Plan, RowReport, StrayOutput } from "../../lib/types";
+import type { Plan, ReceiptReport, RowReport, StrayOutput } from "../../lib/types";
 import { describeError } from "../../lib/usePlan";
-import { parseTxRefs, verifyFromRefsDetailed } from "../../lib/verifier";
+import { parseTxRefs, verifyFromRefsDetailed, verifyReceiptFromProvider } from "../../lib/verifier";
 
 type Result =
   | { kind: "loading" }
   | { kind: "empty" }
   | { kind: "error"; issues: string[] }
   | { kind: "mismatch"; linkHash: string; fileHash: string }
-  | { kind: "ok"; plan: Plan; hash: string; reports: RowReport[]; strays: StrayOutput[]; invalidRefs: string[] };
+  | { kind: "ok"; plan: Plan; hash: string; reports: RowReport[]; strays: StrayOutput[]; receipt: ReceiptReport; invalidRefs: string[] };
 
 function Verify() {
   const params = useSearchParams();
@@ -39,8 +39,11 @@ function Verify() {
         // 3. Funding: provider in public view (never touches local state).
         const { refs, invalid } = parseTxRefs(txParam);
         const provider = createProvider(plan, { publicView: true });
-        const { reports, strays } = await verifyFromRefsDetailed(plan, provider, refs);
-        if (alive) setRes({ kind: "ok", plan, hash, reports, strays, invalidRefs: invalid });
+        const [{ reports, strays }, receipt] = await Promise.all([
+          verifyFromRefsDetailed(plan, provider, refs),
+          verifyReceiptFromProvider(hash, provider, RECEIPT_POLICY_ID),
+        ]);
+        if (alive) setRes({ kind: "ok", plan, hash, reports, strays, receipt, invalidRefs: invalid });
       } catch (e) {
         if (alive) setRes({ kind: "error", issues: describeError(e) });
       }
@@ -101,10 +104,7 @@ function Report({ res, fileHash, setFileHash }: { res: Extract<Result, { kind: "
       </div>
 
       <h2>2. Commitment receipt</h2>
-      <div className="card gray">
-        Not checked in mock mode. A receipt would attest that the issuer committed to this plan version; it does NOT promise funding.
-        {/* TODO(real): recompute the receipt policy ID (vxfy_commitment applied to issuer, fee params, seed), find the earliest mint of asset name = plan hash. */}
-      </div>
+      <ReceiptCard receipt={res.receipt} />
 
       <h2>3. Funding</h2>
       <div className="card">
@@ -126,9 +126,9 @@ function Report({ res, fileHash, setFileHash }: { res: Extract<Result, { kind: "
                 <td>{row.id}</td>
                 <td className="mono" title={row.beneficiary.hash}>{shortHex(row.beneficiary.hash)}</td>
                 <td>{formatUnits(BigInt(row.amount))} {assetLabel(row.asset)}</td>
-                <td>{formatDate(row.startTime)}</td>
-                <td>{formatDate(row.endTime)}</td>
-                <td>{formatDate(row.recoveryTime)}</td>
+                <td>{formatLocalDateTime(row.startTime)}</td>
+                <td>{formatLocalDateTime(row.endTime)}</td>
+                <td>{formatLocalDateTime(row.recoveryTime)}</td>
                 <td><StatusBadge report={rep} />{rep.reason && <div className="muted">{rep.reason}</div>}</td>
                 <td className="mono">{rep.evidence ? `${shortHex(rep.evidence.txHash)}#${rep.evidence.outputIndex}` : "none"}</td>
               </tr>
@@ -149,7 +149,7 @@ function Report({ res, fileHash, setFileHash }: { res: Extract<Result, { kind: "
                     <td className="mono">{shortHex(s.evidence.txHash)}#{s.evidence.outputIndex}</td>
                     <td>{s.rowId ?? "none"}</td>
                     <td className="bad">{s.reason}</td>
-                    <td>{s.recoveryTime ? formatDate(s.recoveryTime) : "unknown"}</td>
+                    <td>{s.recoveryTime ? formatLocalDateTime(s.recoveryTime) : "unknown"}</td>
                   </tr>
                 ))}
               </tbody>
@@ -160,6 +160,62 @@ function Report({ res, fileHash, setFileHash }: { res: Extract<Result, { kind: "
       )}
     </>
   );
+}
+
+function ReceiptCard({ receipt: r }: { receipt: ReceiptReport }) {
+  const scope = (
+    <div className="muted">
+      A receipt attests that the issuer signed this plan hash (minting it requires the issuer&apos;s key). It does NOT mean the DAO approved the plan and it does NOT promise funding: funding is checked in section 3.
+    </div>
+  );
+  switch (r.status) {
+    case "found":
+      return (
+        <div className="card">
+          <div className="ok"><b>Receipt found.</b></div>
+          <div>Policy ID: <code>{r.policyId}</code></div>
+          <div>Asset name (= plan hash): <code>{r.assetName}</code></div>
+          <div>Mint tx: {r.mintTxHash ? <a href={`${EXPLORER_TX_URL}${r.mintTxHash}`} target="_blank" rel="noreferrer"><code>{shortHex(r.mintTxHash)}</code></a> : "not reported by the provider"}</div>
+          <div className="muted">This page trusts the configured policy ID: it does not recompute it from the issuer, fee and seed parameters.</div>
+          {scope}
+        </div>
+      );
+    case "absent":
+      return (
+        <div className="card gray">
+          <div><b>No receipt found</b> for this plan hash under policy <code>{shortHex(r.policyId, 10, 6)}</code>. The issuer has not minted one, or it was minted under another policy.</div>
+          {scope}
+        </div>
+      );
+    case "mismatch":
+      return (
+        <div className="card bad">
+          <div><b>An asset with this plan hash exists under policy {shortHex(r.policyId, 10, 6)}, but it is not a valid receipt:</b> {r.reason}.</div>
+          {scope}
+        </div>
+      );
+    case "unknown":
+      return (
+        <div className="card warn">
+          <div><b>Could not read the receipt</b> ({r.reason}). This does NOT mean there is none: try again later.</div>
+          {scope}
+        </div>
+      );
+    case "not-configured":
+      return (
+        <div className="card gray">
+          <div>Receipt check is not configured on this deployment (<code>NEXT_PUBLIC_RECEIPT_POLICY_ID</code>){r.reason ? `: ${r.reason}` : ""}. The plan hash and the funding below do not depend on it.</div>
+          {scope}
+        </div>
+      );
+    case "not-checked":
+      return (
+        <div className="card gray">
+          <div>Not checked: this view reads a simulated chain.</div>
+          {scope}
+        </div>
+      );
+  }
 }
 
 export default function VerifyPage() {

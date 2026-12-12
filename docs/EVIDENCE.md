@@ -51,3 +51,14 @@ The plan calendar starts 3 minutes after `demo-plan` and lasts 5 to 6 minutes, a
 ## Related checks
 
 - A devnet integration test (`VestingFunder on a Yaci devnet`) passed: reservation plus funding of two rows, each lock confirmed with exact amount, a second funder with the same ledger sent nothing, and a forced rebuild was rejected.
+
+## Commitment receipt (vxfy_commitment) — preprod, 2026-12-12
+
+- Policy ID: `e5324cc722cb05627b8c4845da42986eea13f195b946cbe8e348d753`
+- Asset name = plan hash: `0f64561dc37b6466f2e1e2ada5065ab1b5e718317557bdbc2d8fc15ab60a0635`
+- Mint tx: `665bfd778ac2ea1726bf2aff95fcee4be862b3d8df888123e8cd0c35620b7b9f` (receipt output `#1`)
+- Parameters (public): issuer key hash `b5f416ff830c0fab5a2035f6a6ab96aa4096d6f5b8164bab269fe097`, fee 5,000,000 lovelace to `addr_test1qzqp4wezg6e09me7k2s5e4ydads33h2rqwkxk7u3flqvfqjuyzyqfn0ysl0nmsdwypmxpz24dutv73rkdl49rsd3k7ss6406wl`, seed UTxO `599d590dbfdbfd50708ab70f991241003eb67cbfc1dddf609b879f8778c05bef#2`
+- Explorer: https://preprod.cardanoscan.io/transaction/665bfd778ac2ea1726bf2aff95fcee4be862b3d8df888123e8cd0c35620b7b9f
+- Reproduce: `cd off-chain && npm run mint-receipt -- plan.demo.json --dry-run`
+
+What it proves: the issuer key signed this plan hash and paid the fee. It does NOT prove the DAO approved the plan, and it does NOT promise funding (see /verify for funding evidence).

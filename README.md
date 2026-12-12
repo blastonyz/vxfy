@@ -68,8 +68,8 @@ Never put a real seed phrase or key in this repository. The root `.env` is commi
 | Item | Value |
 | --- | --- |
 | Vesting script address (contracts-library vesting) | `addr_test1wq3dukum8kmu960hemu584wg5mnxwxf3zsege9nkya4ghvg0mmkaq` |
-| `vxfy_commitment` policy ID | PENDING (validator not written/deployed yet) |
-| `vxfy_commitment` deploy / mint transactions | PENDING |
+| `vxfy_commitment` policy ID | `e5324cc722cb05627b8c4845da42986eea13f195b946cbe8e348d753` (parameterized per plan; asset name = plan hash `0f64561d…a0635`) |
+| `vxfy_commitment` mint transaction | `665bfd778ac2ea1726bf2aff95fcee4be862b3d8df888123e8cd0c35620b7b9f` (receipt output `#1`, fee 5 tADA) |
 | Demo funding transactions | [docs/EVIDENCE.md](docs/EVIDENCE.md) |
 
 ## Declared limits

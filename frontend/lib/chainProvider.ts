@@ -1,13 +1,16 @@
 import type { ChainOutput, Plan, PlanRow } from "./types";
-import type { ChainProvider, FundingRecord, PendingWithdrawal, VestingPosition } from "./provider";
-import { TX_HASH_RE, type WireOutput, type WireTx } from "./chainWire";
+import type { ChainProvider, FundingRecord, PendingWithdrawal, ReceiptLookup, VestingPosition } from "./provider";
+import { TX_HASH_RE, type WireAsset, type WireOutput, type WireTx } from "./chainWire";
 import { decodeVestingDatum } from "./datum";
+import { receiptUnit } from "./verifier";
 
 export interface ChainProviderOptions {
   /** Same-origin proxy that holds the provider key. Default "/api/chain". */
   baseUrl?: string;
   /** Full bech32 address of the vesting script (payment + stake credential) on preprod. */
   lockAddress: string;
+  /** Policy ID (56 hex) of the receipt of this deployment. Empty/undefined = receipt lookup disabled. */
+  receiptPolicyId?: string;
   fetchImpl?: typeof fetch;
 }
 
@@ -26,6 +29,7 @@ export class ChainReadProvider implements ChainProvider {
   lastError: string | null = null;
   private baseUrl: string;
   private fetchImpl: typeof fetch;
+  private receiptPolicyId: string;
 
   // The plan is accepted to keep the constructor shape of createProvider; reads do not depend on it.
   constructor(_plan: Plan, opts: ChainProviderOptions) {
@@ -33,6 +37,7 @@ export class ChainReadProvider implements ChainProvider {
     this.lockAddress = opts.lockAddress;
     this.baseUrl = (opts.baseUrl ?? "/api/chain").replace(/\/+$/, "");
     this.fetchImpl = opts.fetchImpl ?? ((...a) => fetch(...a));
+    this.receiptPolicyId = (opts.receiptPolicyId ?? "").trim().toLowerCase();
   }
 
   async getTxOutputs(txHash: string): Promise<ChainOutput[] | null> {
@@ -62,6 +67,44 @@ export class ChainReadProvider implements ChainProvider {
     }
     this.lastError = null;
     return wire.outputs.map((o) => toChainOutput(hash, o));
+  }
+
+  /**
+   * Receipt asset = receiptPolicyId + planHash (the asset name is the 32-byte plan hash). Failure semantics as
+   * getTxOutputs: only an explicit exists:false answer means "absent"; every transport or shape problem is ok:false
+   * (the verifier shows it as "unknown"), including an HTTP 404 from the proxy itself.
+   */
+  async getReceipt(planHash: string): Promise<ReceiptLookup | null> {
+    if (!this.receiptPolicyId) return null;
+    const unit = receiptUnit(this.receiptPolicyId, planHash);
+    if (!unit) return { ok: false, error: "invalid receipt policy id or plan hash" };
+    let res: Response;
+    try {
+      res = await this.fetchImpl(`${this.baseUrl}/asset/${unit}`, { cache: "no-store" });
+    } catch (e) {
+      this.lastError = `provider unreachable: ${e instanceof Error ? e.message : String(e)}`;
+      return { ok: false, error: this.lastError };
+    }
+    if (!res.ok) {
+      this.lastError = `provider error ${res.status}`;
+      return { ok: false, error: this.lastError };
+    }
+    let w: Partial<WireAsset> | null;
+    try {
+      w = (await res.json()) as Partial<WireAsset> | null;
+    } catch {
+      this.lastError = "bad provider answer: invalid JSON";
+      return { ok: false, error: this.lastError };
+    }
+    const okShape =
+      !!w && w.unit === unit && typeof w.exists === "boolean" && typeof w.quantity === "string" && /^\d+$/.test(w.quantity) &&
+      (w.mintTxHash === undefined || (typeof w.mintTxHash === "string" && TX_HASH_RE.test(w.mintTxHash)));
+    if (!okShape) {
+      this.lastError = "bad provider answer: unexpected shape";
+      return { ok: false, error: this.lastError };
+    }
+    this.lastError = null;
+    return w!.exists ? { ok: true, exists: true, unit, quantity: w!.quantity!, ...(w!.mintTxHash ? { mintTxHash: w!.mintTxHash } : {}) } : { ok: true, exists: false, unit };
   }
 
   // Funding records are not derivable from the chain without a wallet/plan context; /verify takes tx refs instead.

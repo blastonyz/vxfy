@@ -53,3 +53,15 @@ export function duration(ms: number): string {
   const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
   return d > 0 ? `${d}d ${h}h` : h > 0 ? `${h}h ${m}m` : `${m}m ${s % 60}s`;
 }
+
+/**
+ * "11 Dec 2026 18:54 GMT-3": date and time in the viewer's local zone (or `timeZone`), with the zone named.
+ * Only for client-rendered data (never SSR'd), so the server/client zone difference cannot cause a mismatch.
+ */
+export function formatLocalDateTime(ms: number, timeZone?: string): string {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZoneName: "short", ...(timeZone ? { timeZone } : {}),
+  }).formatToParts(new Date(ms));
+  const g = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
+  return `${g("day")} ${g("month")} ${g("year")} ${g("hour")}:${g("minute")} ${g("timeZoneName")}`;
+}

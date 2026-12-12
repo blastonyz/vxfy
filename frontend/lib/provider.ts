@@ -1,9 +1,15 @@
 import type { ChainOutput, Plan, PlanRow } from "./types";
-import { CHAIN_API_BASE, LOCK_ADDRESS, MOCK_SCENARIO, PROVIDER_KIND } from "./config";
+import { CHAIN_API_BASE, LOCK_ADDRESS, MOCK_SCENARIO, PROVIDER_KIND, RECEIPT_POLICY_ID } from "./config";
 import { ChainReadProvider } from "./chainProvider";
 import { MockProvider } from "./mockProvider";
 
 export type SimpleStatus = "pending" | "confirmed";
+
+/** Raw answer of a receipt lookup, before interpretation (see verifyReceipt). ok:false = provider problem. */
+export type ReceiptLookup =
+  | { ok: true; exists: false; unit: string }
+  | { ok: true; exists: true; unit: string; quantity: string; mintTxHash?: string }
+  | { ok: false; error: string };
 
 export interface FundingRecord {
   rowId: string;
@@ -48,6 +54,12 @@ export interface ChainProvider {
    *   Define "confirmed" = N blocks deep (PRD: pending decision).
    */
   getTxOutputs(txHash: string): Promise<ChainOutput[] | null>;
+
+  /**
+   * READ, public, optional. Looks up the receipt asset (policy id of this deployment + plan hash as asset name).
+   * null = this provider cannot look it up (not configured). The mock does not implement it.
+   */
+  getReceipt?(planHash: string): Promise<ReceiptLookup | null>;
 
   /**
    * READ, per-batch. Funding txs this client knows about for the plan (submitted or confirmed).
@@ -98,7 +110,7 @@ export function createProvider(plan: Plan, opts: ProviderOptions = {}): ChainPro
       return new MockProvider(plan, { scenario: MOCK_SCENARIO, ...opts });
     case "blockfrost":
       // Read path only (/verify). The key stays on the server: see app/api/chain/tx/[hash]/route.ts.
-      return new ChainReadProvider(plan, { baseUrl: CHAIN_API_BASE, lockAddress: LOCK_ADDRESS });
+      return new ChainReadProvider(plan, { baseUrl: CHAIN_API_BASE, lockAddress: LOCK_ADDRESS, receiptPolicyId: RECEIPT_POLICY_ID });
     // TODO(real): case "koios": return new KoiosProvider(...)  (https://preprod.koios.rest/api/v1)
     default:
       throw new Error(`Provider "${PROVIDER_KIND}" is not implemented yet (use "mock" or "blockfrost").`);

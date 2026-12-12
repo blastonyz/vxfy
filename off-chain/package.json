@@ -38,7 +38,9 @@
     "check-chain": "tsx src/check-chain.ts",
     "fund-plan": "tsx src/fund-plan.ts",
     "test:claim": "vitest run src/claim",
-    "claim-grant": "tsx src/claim-grant.ts"
+    "claim-grant": "tsx src/claim-grant.ts",
+    "test:receipt": "vitest run src/receipt",
+    "mint-receipt": "tsx src/mint-receipt.ts"
   },
   "dependencies": {
     "@contracts-library/meshjs": "0.2.0",

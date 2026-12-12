@@ -2,15 +2,55 @@ import { vestingScriptAddress } from "@contracts-library/meshjs";
 import { output, spend, TxBuilder, type BuiltTx, type IFetcher, type ISubmitter, type NetworkInput, type TxWallet } from "@meshsdk/core";
 import type { Plan, PlanRow } from "../plan/types.js";
 import type { FundingLedger, InputRef } from "./ledger.js";
-import { lockPartsForRow } from "./mapping.js";
+import { isAdaRow, lockPartsForRow, TOKEN_LOCK_LOVELACE, unitOfRow } from "./mapping.js";
 import { reconcileRow, type RowState } from "./reconcile.js";
 
 /** Lovelace added to each reservation on top of the amount: covers the lock's fee and change min-UTxO, so no other input is needed. */
 export const RESERVE_BUFFER = 5_000_000n;
 
 const sameRef = (a: InputRef, b: { txHash: string; outputIndex: number }) => a.txHash === b.txHash && a.outputIndex === b.outputIndex;
-const unitOf = (r: PlanRow) => r.asset.policyId + r.asset.assetName;
-const isAda = (r: PlanRow) => r.asset.policyId === "" && r.asset.assetName === "";
+
+/**
+ * Value of the reservation output of a row.
+ *  - ADA row: amount + RESERVE_BUFFER lovelace.
+ *  - Token row: the EXACT token amount + RESERVE_BUFFER lovelace (covers the lock's 2 ADA min-UTxO, the fee and the change).
+ */
+export function reserveValue(row: PlanRow): Record<string, bigint> & { lovelace: bigint } {
+  return isAdaRow(row) ? { lovelace: BigInt(row.amount) + RESERVE_BUFFER } : { lovelace: RESERVE_BUFFER, [unitOfRow(row)]: BigInt(row.amount) };
+}
+
+/** The slice of a built tx that the pre-signature guards read. */
+export interface BuiltTxLike {
+  inputs: { txHash: string; outputIndex: number }[];
+  outputs: { address: string; value: Record<string, bigint> }[];
+}
+
+/**
+ * Guards BEFORE anything is signed or stored. Throws when the tx would:
+ *  - spend another row's reserved input, or not spend this row's own;
+ *  - not have exactly ONE lock output at the vesting address;
+ *  - lock another quantity than the plan says: ADA row = `amount` lovelace; token row = exactly `amount` of the
+ *    token, TOKEN_LOCK_LOVELACE lovelace and no other asset.
+ */
+export function assertRowTx(args: { row: PlanRow; built: BuiltTxLike; reserved: InputRef; othersReserved: InputRef[]; vestingAddress: string }): void {
+  const { row, built, reserved, othersReserved, vestingAddress } = args;
+  if (built.inputs.some((i) => othersReserved.some((o) => sameRef(o, i)))) throw new Error(`${row.id}: tx would spend another row's reserved input`);
+  if (!built.inputs.some((i) => sameRef(reserved, i))) throw new Error(`${row.id}: tx does not spend the row's reserved input`);
+  const locks = built.outputs.filter((o) => o.address === vestingAddress);
+  if (locks.length !== 1) throw new Error(`${row.id}: expected exactly one lock output, got ${locks.length}`);
+  const value = locks[0].value;
+  const want = BigInt(row.amount);
+  if (isAdaRow(row)) {
+    if (value.lovelace !== want) throw new Error(`${row.id}: lock holds ${value.lovelace} lovelace, plan says ${row.amount}`);
+    return;
+  }
+  const unit = unitOfRow(row);
+  const held = value[unit] ?? 0n;
+  if (held !== want) throw new Error(`${row.id}: lock holds ${held} of ${unit}, plan says ${row.amount}`);
+  const foreign = Object.keys(value).filter((k) => k !== "lovelace" && k !== unit && value[k] > 0n);
+  if (foreign.length > 0) throw new Error(`${row.id}: lock holds assets the plan does not list (${foreign.join(", ")})`);
+  if (value.lovelace !== TOKEN_LOCK_LOVELACE) throw new Error(`${row.id}: token lock holds ${value.lovelace} lovelace, expected exactly ${TOKEN_LOCK_LOVELACE} (min-UTxO floor the claim path assumes)`);
+}
 
 export interface FunderInput {
   provider: IFetcher & ISubmitter;
@@ -65,8 +105,7 @@ export class VestingFunder {
     const { changeAddress } = await this.builder.readPayer(this.input.wallet);
     const parts = ids.map((id) => {
       const r = this.row(id);
-      const value = isAda(r) ? { lovelace: BigInt(r.amount) + RESERVE_BUFFER } : { lovelace: RESERVE_BUFFER, [unitOf(r)]: BigInt(r.amount) };
-      return output({ address: changeAddress, value, label: `reserve:${id}` });
+      return output({ address: changeAddress, value: reserveValue(r), label: `reserve:${id}` });
     });
     const built = await this.builder.build(parts, { payer: this.input.wallet });
     for (const id of ids) {
@@ -81,6 +120,7 @@ export class VestingFunder {
   /** Current chain-reconciled state of one row. */
   async state(rowId: string, now = Date.now()): Promise<RowState> {
     const { changeAddress } = await this.builder.readPayer(this.input.wallet);
+    const row = this.row(rowId);
     return reconcileRow({
       entry: this.input.ledger.entry(rowId),
       chain: this.input.provider,
@@ -88,6 +128,7 @@ export class VestingFunder {
       vestingAddress: this.vestingAddress,
       now,
       graceMs: this.input.graceMs,
+      expected: { unit: unitOfRow(row), quantity: BigInt(row.amount) },
     });
   }
 
@@ -103,13 +144,7 @@ export class VestingFunder {
     const parts = [spend.pubKey({ utxo, label: `reserved:${rowId}` }), ...lockPartsForRow(row, this.input.networkId ?? 0)];
     const built = await this.builder.build(parts, { payer: this.input.wallet });
 
-    // Guards BEFORE anything is signed or stored.
-    const others = this.input.ledger.othersReserved(rowId);
-    if (built.inputs.some((i) => others.some((o) => sameRef(o, i)))) throw new Error(`${rowId}: tx would spend another row's reserved input`);
-    if (!built.inputs.some((i) => sameRef(reserved, i))) throw new Error(`${rowId}: tx does not spend the row's reserved input`);
-    const locks = built.outputs.filter((o) => o.address === this.vestingAddress);
-    if (locks.length !== 1) throw new Error(`${rowId}: expected exactly one lock output, got ${locks.length}`);
-    if (isAda(row) && locks[0].value.lovelace !== BigInt(row.amount)) throw new Error(`${rowId}: lock holds ${locks[0].value.lovelace} lovelace, plan says ${row.amount}`);
+    assertRowTx({ row, built, reserved, othersReserved: this.input.ledger.othersReserved(rowId), vestingAddress: this.vestingAddress });
     return built;
   }
 
