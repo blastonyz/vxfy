@@ -301,8 +301,20 @@ export async function topupOnDevnet(
   ada: string,
 ): Promise<boolean> {
   if (provider instanceof YaciProvider) {
-    await provider.addressTopup(address, ada);
-    return true;
+    // Several test files (separate worker processes) top up from the SAME faucet wallet at once; the faucet then answers
+    // "Topup failed" (it spends one input twice). That is transient: retry with a jittered back-off. A repeated top-up
+    // on a throwaway devnet is harmless.
+    let lastError: unknown;
+    for (let attempt = 1; attempt <= 8; attempt++) {
+      try {
+        await provider.addressTopup(address, ada);
+        return true;
+      } catch (e) {
+        lastError = e;
+        await new Promise((r) => setTimeout(r, 400 * attempt + Math.random() * 800));
+      }
+    }
+    throw lastError;
   }
   return false;
 }
