@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { MeshWallet, YaciProvider } from "@meshsdk/core";
 import { config as loadDotenv } from "dotenv";
 import { describe, expect, it } from "vitest";
-import { resolveNetwork, waitForTx } from "../node.js";
+import { resolveNetwork, topupOnDevnet, waitForTx } from "../node.js";
 import { MemoryStore } from "../funding/ledger.js";
 import { addressToCredential } from "../plan/address.js";
 import { parsePlan, planHash } from "../plan/plan.js";
@@ -24,7 +24,7 @@ const adminUrl = (process.env.YACI_ADMIN_URL ?? "http://localhost:10000").trim()
     const wallet = new MeshWallet({ networkId: 0, fetcher: provider, submitter: provider, key: { type: "mnemonic", words } });
     await wallet.init();
     const me = await wallet.getChangeAddress();
-    await provider.addressTopup(me, "1000");
+    await topupOnDevnet(provider, me, "1000");
     for (let i = 0; i < 60 && (await provider.fetchAddressUTxOs(me)).length === 0; i++) await new Promise((r) => setTimeout(r, 1000));
     const network = await resolveNetwork({ network: "preview", networkId: 0, provider: { kind: "yaci", url: indexerUrl, adminUrl }, mnemonic: words }, provider);
 

@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 
 import { VestingFunder } from "../funding/funder.js";
 import { FundingLedger, MemoryStore } from "../funding/ledger.js";
-import { resolveNetwork, waitForTx } from "../node.js";
+import { resolveNetwork, topupOnDevnet, waitForTx } from "../node.js";
 import { addressToCredential } from "../plan/address.js";
 import { parsePlan } from "../plan/plan.js";
 import { chainTime } from "../settings.js";
@@ -27,7 +27,7 @@ async function newWallet(provider: YaciProvider, ada?: string) {
   await wallet.init();
   const address = await wallet.getChangeAddress();
   if (ada) {
-    await provider.addressTopup(address, ada);
+    await topupOnDevnet(provider, address, ada);
     for (let i = 0; i < 60 && (await provider.fetchAddressUTxOs(address)).length === 0; i++) await new Promise((r) => setTimeout(r, 1000));
   }
   return { wallet, words, address };

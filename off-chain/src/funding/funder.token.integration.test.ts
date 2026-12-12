@@ -5,7 +5,7 @@ import { MeshWallet, mint, output, resolveNativeScriptHash, stringToHex, TxBuild
 import { config as loadDotenv } from "dotenv";
 import { describe, expect, it } from "vitest";
 
-import { resolveNetwork, waitForTx } from "../node.js";
+import { resolveNetwork, topupOnDevnet, waitForTx } from "../node.js";
 import { addressToCredential } from "../plan/address.js";
 import { parsePlan } from "../plan/plan.js";
 import { VestingFunder } from "./funder.js";
@@ -27,7 +27,7 @@ const adminUrl = (process.env.YACI_ADMIN_URL ?? "http://localhost:10000").trim()
     const wallet = new MeshWallet({ networkId: 0, fetcher: provider, submitter: provider, key: { type: "mnemonic", words } });
     await wallet.init();
     const me = await wallet.getChangeAddress();
-    await provider.addressTopup(me, "1000");
+    await topupOnDevnet(provider, me, "1000");
     for (let i = 0; i < 60 && (await provider.fetchAddressUTxOs(me)).length === 0; i++) await new Promise((r) => setTimeout(r, 1000));
 
     const key = addressToCredential(me);
