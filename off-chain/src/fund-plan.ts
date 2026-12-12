@@ -31,7 +31,7 @@ if (plan.allocations.some((x) => x.endTime < Date.now())) throw new Error("The p
 const network = await resolveNetwork(env, provider);
 const ledgerFile = `funding-ledger.${hash.slice(0, 12)}.json`;
 const ledger = FundingLedger.open(new FileStore(ledgerFile), hash, plan.allocations.map((x) => x.id));
-const funder = new VestingFunder({ provider, network, wallet, plan, ledger });
+const funder = new VestingFunder({ provider, network, wallet, plan, ledger, visibilityRetries: 10, visibilityDelayMs: 3000 });
 console.log(`plan ${hash}\nwallet ${me}\nledger ${ledgerFile}\nvesting address ${funder.vestingAddress}`);
 
 if (ledger.rowsWithoutReservation().length > 0) {

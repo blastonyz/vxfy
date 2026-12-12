@@ -33,3 +33,4 @@ off-chain/funding-ledger.*.json
 
 off-chain/receipt-ledger.*.json
 off-chain/receipt.preprod.json
+off-chain/test-token-ledger.json

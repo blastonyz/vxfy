@@ -62,6 +62,9 @@ export interface FunderInput {
   networkId?: 0 | 1;
   /** Pending window before a missing tx is treated as lost (ms). */
   graceMs?: number;
+  /** Extra reads (waiting visibilityDelayMs between them) before giving up on a reserved input the provider does not show yet. Default 0 = fail at once. Only reads: it never builds or sends while waiting. */
+  visibilityRetries?: number;
+  visibilityDelayMs?: number;
 }
 
 export interface FundResult {
@@ -137,8 +140,13 @@ export class VestingFunder {
     const row = this.row(rowId);
     const reserved = this.input.ledger.entry(rowId).reserved;
     if (!reserved) throw new Error(`${rowId}: no reserved input yet (run the reservation tx first)`);
-    const payer = await this.builder.readPayer(this.input.wallet);
-    const utxo = payer.utxos.find((u) => sameRef(reserved, u));
+    let payer = await this.builder.readPayer(this.input.wallet);
+    let utxo = payer.utxos.find((u) => sameRef(reserved, u));
+    for (let i = 0; !utxo && i < (this.input.visibilityRetries ?? 0); i++) {
+      await new Promise((r) => setTimeout(r, this.input.visibilityDelayMs ?? 3000));
+      payer = await this.builder.readPayer(this.input.wallet);
+      utxo = payer.utxos.find((u) => sameRef(reserved, u));
+    }
     if (!utxo) throw new Error(`${rowId}: reserved input ${reserved.txHash}#${reserved.outputIndex} is not visible in the wallet (not confirmed yet, or already spent)`);
 
     const parts = [spend.pubKey({ utxo, label: `reserved:${rowId}` }), ...lockPartsForRow(row, this.input.networkId ?? 0)];

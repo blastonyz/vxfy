@@ -40,7 +40,9 @@
     "test:claim": "vitest run src/claim",
     "claim-grant": "tsx src/claim-grant.ts",
     "test:receipt": "vitest run src/receipt",
-    "mint-receipt": "tsx src/mint-receipt.ts"
+    "mint-receipt": "tsx src/mint-receipt.ts",
+    "test:test-token": "vitest run src/testtoken",
+    "mint-test-token": "tsx src/mint-test-token.ts"
   },
   "dependencies": {
     "@contracts-library/meshjs": "0.2.0",

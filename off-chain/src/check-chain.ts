@@ -21,3 +21,17 @@ const utxos = await provider.fetchAddressUTxOs(address);
 const lovelace = utxos.reduce((s, u) => s + BigInt(u.output.amount.find((a) => a.unit === "lovelace")?.quantity ?? "0"), 0n);
 console.log(`wallet: ${address}`);
 console.log(`utxos: ${utxos.length}  balance: ${Number(lovelace) / 1e6} tADA`);
+
+// Native tokens held by the wallet: policy ID, asset name (hex) and quantity, to build a token plan.
+// unit = policyId (56 hex) + assetName (hex); the name may be empty.
+const tokens = new Map<string, bigint>();
+for (const u of utxos) {
+  for (const a of u.output.amount) {
+    if (a.unit === "lovelace") continue;
+    tokens.set(a.unit, (tokens.get(a.unit) ?? 0n) + BigInt(a.quantity));
+  }
+}
+if (tokens.size === 0) console.log("tokens: none");
+for (const [unit, qty] of tokens) {
+  console.log(`token: policy ${unit.slice(0, 56)}  assetNameHex ${unit.slice(56) || "(empty)"}  quantity ${qty}`);
+}
