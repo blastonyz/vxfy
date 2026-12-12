@@ -62,3 +62,17 @@ The plan calendar starts 3 minutes after `demo-plan` and lasts 5 to 6 minutes, a
 - Reproduce: `cd off-chain && npm run mint-receipt -- plan.demo.json --dry-run`
 
 What it proves: the issuer key signed this plan hash and paid the fee. It does NOT prove the DAO approved the plan, and it does NOT promise funding (see /verify for funding evidence).
+
+## Native-token grants (tUSDM) — preprod, 2026-12-12
+
+Same flow with a native token instead of ADA (the library's vesting supports any asset).
+
+- Plan hash: `f4517e5e9ccf9fd2bc80f529cc21ee3b5c52411fa3a98e7cf10093b47368282b` (file: `frontend/public/preprod-token-plan.json`)
+- Asset: policy `e675b46e4d2242c991a8932a99db3044e80515ae14b4c4ccf6b3f4c9`, asset name (hex) `0014df10745553444d` (CIP-67 fungible label + "tUSDM"). Amounts are in base units; the token's decimals were not verified.
+- Reservation tx: `1a35b7014ba3b77c8b1598902f64c6d3fed1df68d7af9cd902c6a0bdfe5fdd34`
+- g01 (3,000,000 base units): `8ea19af2159d9c33a7d02bb905c13adb4ecbcceb31d829169d2b9374317b26ca#0`
+- g02 (2,000,000 base units): `876cd32013c3652fc7797b0c90e2dfa1f3b0e5a8065e70f8971fb33597b7231b#0`
+- Vesting address: `addr_test1wq3dukum8kmu960hemu584wg5mnxwxf3zsege9nkya4ghvg0mmkaq`
+- Calendar: 30-minute window (ends 2026-12-12 06:25-06:26 UTC, recovery 20 minutes later).
+- Reproduce: `npm run demo-plan -- --locker <wallet> --asset <policyId>.<nameHex> --amounts 3000000,2000000 && npm run fund-plan`
+- No commitment receipt was minted for this plan (the receipt above belongs to the ADA plan).
