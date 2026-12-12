@@ -36,10 +36,16 @@ function Claim({ plan }: { plan: Plan }) {
 
   useInterval(async () => {
     setNow(nowFor());
-    if (!(provider instanceof Error)) setPos(await provider.getVestingPosition(row));
+    if (provider instanceof Error) return;
+    try {
+      setPos(await provider.getVestingPosition(row));
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : String(e));
+    }
   }, 250);
 
   if (provider instanceof Error) return <p className="bad">{provider.message}</p>;
+  if (!pos && err) return <p className="bad">{err} Use `npm run claim-grant` in off-chain/ for real claims on preprod.</p>;
   if (!pos || !now) return <p>Reading chain state...</p>;
 
   const pendingAmt = pos.pending?.amount ?? 0n;

@@ -12,7 +12,7 @@ export default function Home() {
       .then((r) => r.text())
       .then((t) => {
         const { plan, hash } = parseAndHashPlan(t);
-        if (PROVIDER_KIND !== "mock") return setDemoLink(DEMO_TX_REFS ? `/verify?plan=${hash}&tx=${DEMO_TX_REFS}` : null);
+        if (PROVIDER_KIND !== "mock") return setDemoLink(DEMO_TX_REFS ? `/verify?plan=${hash}&tx=${encodeURIComponent(DEMO_TX_REFS)}` : null);
         const ids = plan.allocations.slice(0, -1).map((r) => r.id);
         setDemoLink(mockVerifyPath(plan, ids));
       })

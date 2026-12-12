@@ -21,7 +21,10 @@ type Result =
 function Verify() {
   const params = useSearchParams();
   const linkHash = (params.get("plan") ?? "").trim().toLowerCase();
-  const txParam = params.get("tx") ?? "";
+  // A raw "#" in the link starts the URL fragment and the browser cuts the query there, so links like
+  // ...&tx=aaa#0,bbb#0 arrive as tx="aaa" + hash "#0,bbb#0". Re-join them so such links still work.
+  const rawHash = typeof window === "undefined" ? "" : window.location.hash;
+  const txParam = (params.get("tx") ?? "") + (rawHash && !(params.get("tx") ?? "").includes("#") ? rawHash : "");
   const [res, setRes] = useState<Result>({ kind: "loading" });
   const [fileHash, setFileHash] = useState<string | null>(null);
 
