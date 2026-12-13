@@ -1,0 +1,39 @@
+.section { background: radial-gradient(900px 500px at 20% 40%, rgba(168, 255, 42, 0.07), transparent 70%); }
+.inner { display: flex; flex-direction: column; gap: clamp(32px, 5vw, 56px); }
+.head { display: flex; flex-direction: column; align-items: flex-start; gap: 20px; }
+.title { display: flex; flex-direction: column; gap: 6px; }
+.t1 { font-size: clamp(40px, 7vw, 92px); color: var(--text); }
+.t2 { font-size: clamp(26px, 4.2vw, 56px); color: var(--text); }
+.t2 :global(.lp-ital) { font-size: 1.12em; }
+.lede { margin: 0; }
+
+.body { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: clamp(24px, 4vw, 56px); align-items: center; }
+
+.stage { position: relative; aspect-ratio: 1 / 1; width: 100%; max-width: 640px; justify-self: start; will-change: transform; }
+.glow { position: absolute; inset: 12%; border-radius: 50%; background: radial-gradient(circle, rgba(168, 255, 42, 0.38), transparent 65%); filter: blur(36px); pointer-events: none; }
+.art { position: absolute; inset: 0; will-change: transform; transform-style: preserve-3d; }
+.img {
+  display: block; width: 100%; height: 100%; object-fit: contain;
+  mix-blend-mode: screen;
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 52%, transparent 74%);
+  mask-image: radial-gradient(circle at 50% 50%, #000 52%, transparent 74%);
+  user-select: none; -webkit-user-drag: none;
+}
+
+.cards { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 18px; }
+.cardWrap { margin: 0; }
+.card { display: grid; grid-template-columns: auto 1fr; gap: 20px; align-items: center; padding: 22px 26px; }
+.num { font-size: clamp(48px, 6vw, 76px); line-height: 1; }
+.cardTitle { font-size: clamp(22px, 2.4vw, 30px); margin-bottom: 8px; color: var(--text); }
+.cardText { margin: 0; color: var(--text-dim); font-size: 15.5px; }
+
+.facts { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 12px; }
+.fact { padding: 10px 16px; border: 1px solid var(--line-g); border-radius: 999px; background: rgba(168, 255, 42, 0.05); color: var(--text); font-size: 14.5px; }
+
+.cta { display: flex; }
+
+@media (max-width: 860px) {
+  .body { grid-template-columns: 1fr; }
+  .stage { max-width: 440px; justify-self: center; }
+  .card { grid-template-columns: 1fr; gap: 8px; }
+}

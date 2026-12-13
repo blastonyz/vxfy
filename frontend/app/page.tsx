@@ -1,10 +1,19 @@
 "use client";
-import Link from "next/link";
-import { useEffect, useState } from "react";
+import "@fontsource/anton/latin-400.css";
+import "@fontsource/barlow-condensed/latin-700.css";
+import "@fontsource/barlow-condensed/latin-800-italic.css";
+import "@fontsource-variable/space-grotesk/index.css";
+import "./landing.css";
+import { useEffect, useMemo, useState } from "react";
 import { DEMO_TX_REFS, PLAN_URL, PROVIDER_KIND } from "../lib/config";
 import { mockVerifyPath } from "../lib/mockProvider";
 import { parseAndHashPlan } from "../lib/plan";
 import { PREPROD_DEMOS } from "../lib/preprodDemos";
+import Hero from "../components/landing/Hero";
+import Result from "../components/landing/Result";
+import Markets from "../components/landing/Markets";
+import Flow from "../components/landing/Flow";
+import type { LandingData } from "../components/landing/types";
 
 export default function Home() {
   const [demoLink, setDemoLink] = useState<string | null>(null);
@@ -21,41 +30,25 @@ export default function Home() {
       .catch(() => setDemoLink(null));
   }, []);
 
+  const data = useMemo<LandingData>(() => {
+    const mock = PROVIDER_KIND === "mock";
+    if (mock) {
+      return { mock, verifyLinks: [{ label: "Verify the simulated campaign", href: demoLink ?? "/verify" }], demoHref: null };
+    }
+    const verifyLinks = PREPROD_DEMOS.map(({ label, planHash, refs }) => ({
+      label: `Verify the ${label} campaign`,
+      href: `/verify?${new URLSearchParams({ plan: planHash, tx: refs.join(",") })}`,
+    }));
+    if (demoLink) verifyLinks.push({ label: "Verify the configured campaign", href: demoLink });
+    return { mock, verifyLinks, demoHref: "/demo" };
+  }, [demoLink]);
+
   return (
-    <>
-      <h1>Vxfy</h1>
-      <p>
-        A treasury or DAO prefunds grants as linear vesting; each beneficiary withdraws what has accrued; anyone can verify the
-        funding per allocation (Proof of Distribution).
-      </p>
-      <p className="muted">{PROVIDER_KIND === "mock" ? "Simulated chain." : "Cardano Preprod · Live verification"}</p>
-      <div className="card">
-        {PROVIDER_KIND === "mock" ? (
-          <ul>
-            <li><Link href={demoLink ?? "/verify"}>Verify the simulated campaign</Link></li>
-            <li><Link href="/batch">Simulate batch funding</Link></li>
-            <li><Link href="/claim">Simulate a withdrawal</Link></li>
-          </ul>
-        ) : (
-          <>
-            <ul>
-              {PREPROD_DEMOS.map(({ label, planHash, refs }) => (
-                <li key={planHash}>
-                  <Link href={`/verify?${new URLSearchParams({ plan: planHash, tx: refs.join(",") })}`}>
-                    Verify the {label} campaign
-                  </Link>
-                </li>
-              ))}
-              {demoLink && <li><Link href={demoLink}>Verify the configured campaign</Link></li>}
-            </ul>
-            <ul>
-              <li><Link href="/demo">Run the demo</Link> <span className="muted">(plan, certificate, funding and timed withdrawals; needs the local demo server)</span></li>
-              <li><Link href="/plan">Build a plan</Link></li>
-            </ul>
-            <p className="muted">Without the demo server, preprod funding and withdrawals use the off-chain CLI.</p>
-          </>
-        )}
-      </div>
-    </>
+    <div className="landing">
+      <Hero data={data} />
+      <Result data={data} />
+      <Markets data={data} />
+      <Flow data={data} />
+    </div>
   );
 }

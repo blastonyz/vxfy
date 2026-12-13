@@ -1,0 +1,48 @@
+/* Landing ("/") only. Everything is scoped under .landing; per-section styles live in CSS modules. */
+:root {
+  --lime: #a8ff2a;
+  --lime-2: #39ff14;
+  --lime-dim: #5f9a12;
+  --ink: #030603;
+  --ink-2: #0a1208;
+  --line-g: rgba(168, 255, 42, 0.22);
+  --glow: rgba(168, 255, 42, 0.55);
+  --text: #e9f5d8;
+  --text-dim: #9db58a;
+}
+body:has(.landing) { background: var(--ink); color: var(--text); }
+body:has(.landing) main { max-width: none; padding: 0; margin: 0; }
+body:has(.landing) .nav { background: rgba(3, 6, 3, 0.88); border-bottom-color: var(--line-g); color: var(--text); backdrop-filter: blur(8px); }
+body:has(.landing) .nav a { color: var(--text); text-decoration: none; }
+body:has(.landing) .nav a:hover { color: var(--lime); }
+
+.landing { position: relative; overflow-x: clip; font-family: "Space Grotesk Variable", system-ui, sans-serif; line-height: 1.5; }
+.landing :where(a) { color: inherit; }
+.landing :where(h1, h2, h3) { margin: 0; font-weight: 400; }
+
+/* Type system: alternate condensed display (Anton) and condensed italic (Barlow 800) */
+.lp-display { font-family: "Anton", Impact, sans-serif; font-weight: 400; text-transform: uppercase; letter-spacing: 0.01em; line-height: 0.95; }
+.lp-ital { font-family: "Barlow Condensed", "Arial Narrow", sans-serif; font-weight: 800; font-style: italic; text-transform: uppercase; line-height: 0.95; }
+.lp-lime { color: var(--lime); text-shadow: 0 0 28px var(--glow); }
+.lp-eyebrow { display: inline-flex; align-items: center; gap: 8px; padding: 5px 14px; border: 1px solid var(--line-g); border-radius: 999px; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text); background: rgba(168, 255, 42, 0.06); }
+.lp-eyebrow::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--lime); box-shadow: 0 0 10px var(--lime); }
+.lp-section { position: relative; padding: clamp(72px, 10vw, 140px) clamp(20px, 5vw, 72px); }
+.lp-inner { max-width: 1200px; margin: 0 auto; }
+.lp-lede { color: var(--text-dim); font-size: clamp(16px, 1.6vw, 19px); max-width: 56ch; }
+
+/* Buttons */
+.lp-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 13px 26px; border-radius: 12px; border: 1px solid var(--lime); font: 600 15px/1 "Space Grotesk Variable", system-ui, sans-serif; text-decoration: none; cursor: pointer; transition: box-shadow 0.25s, background 0.25s, color 0.25s; }
+.lp-btn-primary { background: var(--lime); color: #061000; box-shadow: 0 0 0 rgba(168, 255, 42, 0); }
+.lp-btn-primary:hover { box-shadow: 0 0 34px var(--glow); }
+.lp-btn-ghost { background: transparent; color: var(--lime); }
+.lp-btn-ghost:hover { background: rgba(168, 255, 42, 0.1); box-shadow: 0 0 24px rgba(168, 255, 42, 0.25); }
+.landing :focus-visible { outline: 2px solid var(--lime); outline-offset: 3px; }
+
+/* Glow card (inspired by the neon stat cards): border glow + cursor-following highlight via --mx/--my */
+.lp-card { position: relative; border: 1px solid var(--line-g); border-radius: 18px; background: linear-gradient(160deg, rgba(168, 255, 42, 0.07), rgba(5, 10, 4, 0.85) 55%); padding: 28px; transition: border-color 0.3s, box-shadow 0.3s; will-change: transform; }
+.lp-card::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity 0.3s; background: radial-gradient(320px circle at var(--mx, 50%) var(--my, 50%), rgba(168, 255, 42, 0.18), transparent 60%); }
+.lp-card.is-hot { border-color: var(--lime); box-shadow: 0 0 38px rgba(168, 255, 42, 0.28), inset 0 0 28px rgba(168, 255, 42, 0.06); }
+.lp-card.is-hot::after { opacity: 1; }
+
+/* Visible-without-JS / reduced-motion safety: nothing hidden by default, JS animates from state */
+@media (prefers-reduced-motion: reduce) { .landing * { animation: none !important; transition: none !important; } }
