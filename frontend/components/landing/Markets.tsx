@@ -75,6 +75,7 @@ export default function Markets({ data }: { data: LandingData }) {
   useLandingMotion(ref, (root) => {
     const cards = Array.from(root.querySelectorAll<HTMLElement>("[data-market-card]"));
     const offs: Array<() => void> = [];
+    const frames = Array.from(root.querySelectorAll<HTMLElement>("[data-frame]"));
 
     // Icon / numeral nudge on hover or keyboard focus (pointer-independent, cheap).
     if (!reducedMotion()) {
@@ -101,6 +102,27 @@ export default function Markets({ data }: { data: LandingData }) {
         });
       });
 
+      gsap.fromTo(
+        root,
+        { clipPath: "inset(100% 0% 0% 0%)" },
+        {
+          clipPath: "inset(0% 0% 0% 0%)",
+          ease: "none",
+          clearProps: "clipPath",
+          scrollTrigger: { trigger: root, start: "top 98%", end: "top 38%", scrub: 0.5 },
+        },
+      );
+      gsap.fromTo(
+        frames,
+        { clipPath: "inset(100% 0% 0% 0%)" },
+        {
+          clipPath: "inset(0% 0% 0% 0%)",
+          duration: 1.1,
+          ease: "power3.inOut",
+          stagger: 0.18,
+          scrollTrigger: { trigger: root.querySelector("[data-market-grid]"), start: "top 78%", once: true },
+        },
+      );
       gsap.from(cards, {
         y: 56,
         opacity: 0,
@@ -124,19 +146,21 @@ export default function Markets({ data }: { data: LandingData }) {
   });
 
   return (
-    <section id="markets" ref={ref} className="lp-section" aria-labelledby="markets-title">
+    <section id="markets" ref={ref} className={`lp-section ${styles.section}`} aria-labelledby="markets-title">
       <div className="lp-inner">
         <div className={styles.head} data-market-head>
-          <span className="lp-eyebrow">Markets</span>
+          <span className={styles.eyebrow}>Markets</span>
           <h2 id="markets-title" className={styles.title}>
             <span className="lp-display">Three markets,</span>
-            <span className={`lp-ital lp-lime ${styles.titleItal}`}>One flow</span>
+            <span className={`lp-ital ${styles.titleItal}`}>One flow</span>
           </h2>
         </div>
 
         <div className={styles.grid} data-market-grid>
           {MARKETS.map((m, i) => (
-            <article key={m.name} className={`lp-card ${styles.card}`} data-tilt data-market-card>
+            <article key={m.name} className={`${styles.card}`} data-market-card>
+              <span className={styles.frame} data-frame aria-hidden="true" />
+              <span className={styles.cut} aria-hidden="true" />
               <span className={`lp-display ${styles.ghost}`} data-nudge-num aria-hidden="true">
                 {String(i + 1).padStart(2, "0")}
               </span>
@@ -159,7 +183,7 @@ export default function Markets({ data }: { data: LandingData }) {
                   </p>
                 )}
                 {m.live && (
-                  <Link href={verifyHref} className={`lp-btn lp-btn-ghost ${styles.link}`} data-magnetic>
+                  <Link href={verifyHref} className={`lp-btn lp-btn-primary ${styles.link}`} data-magnetic>
                     Verify a live campaign
                   </Link>
                 )}
@@ -169,7 +193,7 @@ export default function Markets({ data }: { data: LandingData }) {
         </div>
 
         <aside className={styles.note} aria-label="What Vxfy promises">
-          <span className="lp-eyebrow">Honest scope</span>
+          <span className={styles.noteTag}>Honest scope</span>
           <p className={styles.noteText}>
             The promise Vxfy makes is verifiable: what amount is funded and when it can be withdrawn. Today&apos;s engine
             releases linearly; exact-date payments or discrete coupon calendars would need an additional mode.

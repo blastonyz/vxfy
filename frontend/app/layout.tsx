@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import "@fontsource-variable/space-grotesk/index.css";
 import "./globals.css";
 import Nav from "../components/Nav";
 import { WalletProvider } from "../components/WalletProvider";
@@ -13,7 +14,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en">
       <body>
         <WalletProvider>
-          <div className="banner">Preprod - test funds only</div>
           <Nav />
           <main>{children}</main>
         </WalletProvider>

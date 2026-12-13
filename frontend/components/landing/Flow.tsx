@@ -39,16 +39,14 @@ export default function Flow({ data }: { data: LandingData }) {
 
   useLandingMotion(ref, (root) => {
     const steps = Array.from(root.querySelectorAll<HTMLElement>("[data-step]"));
-    const fill = root.querySelector<HTMLElement>("[data-fill]");
-    const list = root.querySelector<HTMLElement>("[data-steps]");
-    if (!list || !fill) return;
+        const list = root.querySelector<HTMLElement>("[data-steps]");
+    if (!list) return;
 
     if (reducedMotion()) {
       steps.forEach((s) => s.classList.add(styles.active));
       return;
     }
 
-    gsap.set(fill, { scaleY: 0 });
     steps.forEach((s) => s.classList.remove(styles.active));
     gsap.from(root.querySelectorAll("[data-head]"), {
       y: 30,
@@ -69,17 +67,6 @@ export default function Flow({ data }: { data: LandingData }) {
     const setActive = (idx: number) =>
       steps.forEach((s, i) => s.classList.toggle(styles.active, i <= idx));
 
-    const tween = gsap.to(fill, {
-      scaleY: 1,
-      ease: "none",
-      scrollTrigger: {
-        trigger: list,
-        start: "top 60%",
-        end: "bottom 60%",
-        scrub: 0.5,
-      },
-    });
-
     const triggers = steps.map((s, i) =>
       ScrollTrigger.create({
         trigger: s,
@@ -90,8 +77,6 @@ export default function Flow({ data }: { data: LandingData }) {
     );
 
     return () => {
-      tween.scrollTrigger?.kill();
-      tween.kill();
       triggers.forEach((t) => t.kill());
     };
   });
@@ -110,12 +95,9 @@ export default function Flow({ data }: { data: LandingData }) {
         </div>
 
         <ol className={styles.steps} data-steps>
-          <div className={styles.rail} aria-hidden="true">
-            <div className={styles.fill} data-fill />
-          </div>
-          {STEPS.map((s) => (
-            <li key={s.n} className={`${styles.step} ${styles.active}`} data-step>
-              <div className={`lp-card ${styles.card}`} data-tilt>
+          {STEPS.map((s, i) => (
+            <li key={s.n} className={`${styles.step} ${styles.active}`} data-step style={{ "--i": i } as React.CSSProperties}>
+              <div className={styles.card}>
                 <span className={`lp-display ${styles.num}`} aria-hidden="true">
                   {s.n}
                 </span>

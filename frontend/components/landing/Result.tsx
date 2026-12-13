@@ -55,10 +55,10 @@ export default function Result({ data }: { data: LandingData }) {
     // Scroll scrub on the stage (outer), so it never fights float/tilt on inner layers.
     gsap.fromTo(
       stage,
-      { scale: 0.88, rotation: -4 },
+      { scale: 0.92, y: 24 },
       {
-        scale: 1.02,
-        rotation: 3,
+        scale: 1,
+        y: -12,
         ease: "none",
         scrollTrigger: { trigger: root, start: "top bottom", end: "bottom top", scrub: 0.6 },
       },
@@ -88,10 +88,10 @@ export default function Result({ data }: { data: LandingData }) {
         const r = stage.getBoundingClientRect();
         const px = (e.clientX - r.left) / r.width - 0.5;
         const py = (e.clientY - r.top) / r.height - 0.5;
-        ry(px * 16);
-        rx(-py * 16);
-        gx?.(px * 30);
-        gy?.(py * 30);
+        ry(px * 20);
+        rx(-py * 14);
+        gx?.(px * 40);
+        gy?.(py * 24);
       };
       const leave = () => {
         rx(0);
@@ -137,8 +137,12 @@ export default function Result({ data }: { data: LandingData }) {
 
         <div className={s.body}>
           <div className={s.stage} data-stage>
-            <div className={s.glow} data-glow aria-hidden="true" />
-            <div className={s.art} data-art>
+            <div className={s.backlight} aria-hidden="true" />
+            <div className={s.rim}>
+              <div className={s.wall}>
+                <div className={s.dome} aria-hidden="true" />
+                <div className={s.glow} data-glow aria-hidden="true" />
+                <div className={s.art} data-art>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 className={s.img}
@@ -149,8 +153,11 @@ export default function Result({ data }: { data: LandingData }) {
                 loading="lazy"
                 decoding="async"
               />
+                </div>
+                <div className={s.floor} aria-hidden="true" />
+                <div className={s.shade} aria-hidden="true" />
+              </div>
             </div>
-            <div className={s.baseVeil} aria-hidden="true" />
           </div>
 
           <ol className={s.cards} data-cards>
