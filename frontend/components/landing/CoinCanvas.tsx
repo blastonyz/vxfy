@@ -73,8 +73,8 @@ export default function CoinCanvas({ pulse, onReady, className }: Props) {
       const knurl = new THREE.CanvasTexture(kc);
       knurl.wrapS = THREE.RepeatWrapping; knurl.wrapT = THREE.RepeatWrapping; knurl.repeat.set(2, 2);
 
-      const bronze = new THREE.MeshStandardMaterial({ color: 0x8a7a3c, metalness: 0.92, roughness: 0.34 });
-      const edgeMat = new THREE.MeshStandardMaterial({ color: 0x8a7a3c, metalness: 0.92, roughness: 0.4, bumpMap: knurl, bumpScale: 1.2 });
+      const bronze = new THREE.MeshStandardMaterial({ color: 0xa3aba5, metalness: 0.95, roughness: 0.3 });
+      const edgeMat = new THREE.MeshStandardMaterial({ color: 0x9aa29c, metalness: 0.95, roughness: 0.38, bumpMap: knurl, bumpScale: 1.2 });
       const faceMat = new THREE.MeshStandardMaterial({
         map: face, metalness: 0.8, roughness: 0.42,
         emissive: new THREE.Color(0x8cff2a), emissiveMap: emissive, emissiveIntensity: 3.4, transparent: true,

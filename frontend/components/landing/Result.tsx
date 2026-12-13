@@ -2,6 +2,7 @@
 
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import Link from "next/link";
 import { useRef } from "react";
 import { reducedMotion, useLandingMotion } from "./motion";
 import type { LandingData } from "./types";
@@ -127,6 +128,13 @@ export default function Result({ data }: { data: LandingData }) {
           </p>
         </header>
 
+        <div className={s.featured} data-reveal>
+          <Link className={`lp-btn lp-btn-primary ${s.bigCta}`} href={data.verifyLinks[0]?.href ?? "/verify"} data-magnetic>
+            Verify a campaign
+          </Link>
+          <p className={s.ctaNote}>Opens a live Preprod campaign. No wallet needed.</p>
+        </div>
+
         <div className={s.body}>
           <div className={s.stage} data-stage>
             <div className={s.glow} data-glow aria-hidden="true" />
@@ -142,6 +150,7 @@ export default function Result({ data }: { data: LandingData }) {
                 decoding="async"
               />
             </div>
+            <div className={s.baseVeil} aria-hidden="true" />
           </div>
 
           <ol className={s.cards} data-cards>
@@ -165,11 +174,6 @@ export default function Result({ data }: { data: LandingData }) {
           ))}
         </ul>
 
-        <div className={s.cta} data-reveal>
-          <a className="lp-btn lp-btn-primary" href={data.verifyLinks[0]?.href ?? "/verify"} data-magnetic>
-            Verify a campaign
-          </a>
-        </div>
       </div>
     </section>
   );
