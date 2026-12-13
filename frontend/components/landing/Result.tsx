@@ -55,7 +55,7 @@ export default function Result({ data }: { data: LandingData }) {
     // Scroll scrub on the stage (outer), so it never fights float/tilt on inner layers.
     gsap.fromTo(
       stage,
-      { scale: 0.92, y: 24 },
+      { scale: 0.9, y: 20 },
       {
         scale: 1,
         y: -12,
@@ -118,7 +118,9 @@ export default function Result({ data }: { data: LandingData }) {
           <h2 id="result-title" className={s.title} data-reveal>
             <span className={`lp-display ${s.t1}`}>The locker is the mechanism.</span>
             <span className={`lp-display ${s.t2}`}>
-              The product is programmed,{" "}
+              The product is programmed,
+            </span>
+            <span className={`lp-display ${s.t3}`}>
               <span className="lp-ital lp-lime">verifiable settlement</span>
             </span>
           </h2>
@@ -129,20 +131,18 @@ export default function Result({ data }: { data: LandingData }) {
         </header>
 
         <div className={s.featured} data-reveal>
-          <Link className={`lp-btn lp-btn-primary ${s.bigCta}`} href={data.verifyLinks[0]?.href ?? "/verify"} data-magnetic>
-            Verify a campaign
-          </Link>
-          <p className={s.ctaNote}>Opens a live Preprod campaign. No wallet needed.</p>
+          <div className={s.featuredCol}>
+            <Link className={`lp-btn lp-btn-primary ${s.bigCta}`} href={data.verifyLinks[0]?.href ?? "/verify"} data-magnetic>
+              Verify a campaign
+            </Link>
+            <p className={s.ctaNote}>Opens a live Preprod campaign. No wallet needed.</p>
+          </div>
         </div>
 
         <div className={s.body}>
           <div className={s.stage} data-stage>
-            <div className={s.backlight} aria-hidden="true" />
-            <div className={s.rim}>
-              <div className={s.wall}>
-                <div className={s.dome} aria-hidden="true" />
-                <div className={s.glow} data-glow aria-hidden="true" />
-                <div className={s.art} data-art>
+            <div className={s.glow} data-glow aria-hidden="true" />
+            <div className={s.art} data-art>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 className={s.img}
@@ -153,11 +153,8 @@ export default function Result({ data }: { data: LandingData }) {
                 loading="lazy"
                 decoding="async"
               />
-                </div>
-                <div className={s.floor} aria-hidden="true" />
-                <div className={s.shade} aria-hidden="true" />
-              </div>
             </div>
+            <div className={s.baseVeil} aria-hidden="true" />
           </div>
 
           <ol className={s.cards} data-cards>
@@ -175,12 +172,17 @@ export default function Result({ data }: { data: LandingData }) {
           </ol>
         </div>
 
-        <ul className={s.facts} data-reveal aria-label="Verified facts">
+      </div>
+
+      <div className={s.band} data-reveal data-nav-light>
+        <div className={s.bandInner}>
+        <ul className={s.facts} aria-label="Verified facts">
           {FACTS.map((f) => (
             <li key={f} className={s.fact}>{f}</li>
           ))}
         </ul>
 
+        </div>
       </div>
     </section>
   );

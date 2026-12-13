@@ -74,7 +74,13 @@ export default function CoinCanvas({ pulse, onReady, className }: Props) {
       knurl.wrapS = THREE.RepeatWrapping; knurl.wrapT = THREE.RepeatWrapping; knurl.repeat.set(2, 2);
 
       const bronze = new THREE.MeshStandardMaterial({ color: 0xa3aba5, metalness: 0.95, roughness: 0.3 });
-      const edgeMat = new THREE.MeshStandardMaterial({ color: 0x9aa29c, metalness: 0.95, roughness: 0.38, bumpMap: knurl, bumpScale: 1.2 });
+      const edgeMat = new THREE.MeshStandardMaterial({
+        color: 0x2c3a24, metalness: 0.85, roughness: 0.45, bumpMap: knurl, bumpScale: 1.2,
+        emissive: new THREE.Color(0x58fe00), emissiveMap: knurl, emissiveIntensity: 1.25,
+      });
+      const rimMat = new THREE.MeshStandardMaterial({
+        color: 0x7d8a76, metalness: 0.9, roughness: 0.35, emissive: new THREE.Color(0x58fe00), emissiveIntensity: 0.7,
+      });
       const faceMat = new THREE.MeshStandardMaterial({
         map: face, metalness: 0.8, roughness: 0.42,
         emissive: new THREE.Color(0x8cff2a), emissiveMap: emissive, emissiveIntensity: 3.4, transparent: true,
@@ -90,7 +96,7 @@ export default function CoinCanvas({ pulse, onReady, className }: Props) {
         cap.position.z = (s * T) / 2 + s * 0.004;
         if (s < 0) cap.rotation.y = Math.PI;
         coin.add(cap);
-        const rim = new THREE.Mesh(new THREE.TorusGeometry(0.965, 0.05, 20, 128), bronze);
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(0.965, 0.05, 20, 128), rimMat);
         rim.position.z = (s * T) / 2;
         coin.add(rim);
         const disc = new THREE.Mesh(new THREE.CircleGeometry(0.97, 96), bronze); // under the face, hides gaps
@@ -168,7 +174,7 @@ export default function CoinCanvas({ pulse, onReady, className }: Props) {
         host.removeEventListener("pointerleave", onLeave);
         canvas.removeEventListener("webglcontextlost", onLost);
         [side, ...coin.children].forEach((m) => { const mesh = m as import("three").Mesh; mesh.geometry?.dispose(); });
-        [bronze, edgeMat, faceMat].forEach((m) => m.dispose());
+        [bronze, edgeMat, rimMat, faceMat].forEach((m) => m.dispose());
         [face, emissive, knurl].forEach((t) => t.dispose());
         scene.environment?.dispose();
         pmrem.dispose();

@@ -84,7 +84,7 @@ export default function Flow({ data }: { data: LandingData }) {
   const links = data.verifyLinks.length > 0 ? data.verifyLinks : [{ label: "Open the verifier", href: "/verify" }];
 
   return (
-    <section id="flow" ref={ref} className={`lp-section ${styles.flow}`} aria-labelledby="flow-title">
+    <section data-nav-light id="flow" ref={ref} className={`lp-section ${styles.flow}`} aria-labelledby="flow-title">
       <div className="lp-inner">
         <div className={styles.head} data-head>
           <span className="lp-eyebrow">How it works</span>

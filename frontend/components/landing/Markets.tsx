@@ -103,16 +103,6 @@ export default function Markets({ data }: { data: LandingData }) {
       });
 
       gsap.fromTo(
-        root,
-        { clipPath: "inset(100% 0% 0% 0%)" },
-        {
-          clipPath: "inset(0% 0% 0% 0%)",
-          ease: "none",
-          clearProps: "clipPath",
-          scrollTrigger: { trigger: root, start: "top 98%", end: "top 38%", scrub: 0.5 },
-        },
-      );
-      gsap.fromTo(
         frames,
         { clipPath: "inset(100% 0% 0% 0%)" },
         {
@@ -146,7 +136,7 @@ export default function Markets({ data }: { data: LandingData }) {
   });
 
   return (
-    <section id="markets" ref={ref} className={`lp-section ${styles.section}`} aria-labelledby="markets-title">
+    <section data-nav-light id="markets" ref={ref} className={`lp-section ${styles.section}`} aria-labelledby="markets-title">
       <div className="lp-inner">
         <div className={styles.head} data-market-head>
           <span className={styles.eyebrow}>Markets</span>

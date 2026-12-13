@@ -29,13 +29,13 @@ export default function WalletButton() {
           {wallet.name} <code>{shortAddr(wallet.addressHex)}</code>{" "}
           <b className={ok ? "ok" : "bad"}>{ok ? "preprod" : "MAINNET - signing blocked"}</b>
         </span>
-        <button type="button" onClick={disconnect}>Disconnect</button>
+        <button type="button" className="wb" onClick={disconnect}>Disconnect</button>
       </span>
     );
   }
-  if (wallets === null) return <button type="button" disabled>Wallet...</button>;
+  if (wallets === null) return <button type="button" className="wb wb-off" disabled>Wallet...</button>;
   if (wallets.length === 0) {
-    return <button type="button" disabled title="Install a CIP-30 wallet (Lace, Eternl) and reload">No wallet detected</button>;
+    return <button type="button" className="wb wb-off" disabled title="Install a CIP-30 wallet (Lace, Eternl) and reload">No wallet detected</button>;
   }
   const sel = pick || wallets[0].id;
   return (
@@ -43,7 +43,7 @@ export default function WalletButton() {
       <select value={sel} onChange={(e) => setPick(e.target.value)} aria-label="Wallet">
         {wallets.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
       </select>
-      <button type="button" onClick={() => connect(sel)}>Connect wallet</button>
+      <button type="button" className="wb wb-go" onClick={() => connect(sel)}>Connect wallet</button>
       {error && <span className="bad">{error}</span>}
     </span>
   );

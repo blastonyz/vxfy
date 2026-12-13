@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import CoinCanvas from "./CoinCanvas";
-import HeroGrid from "./HeroGrid";
+import BlockScene from "./BlockScene";
 import { reducedMotion, useLandingMotion } from "./motion";
 import type { LandingData } from "./types";
 import styles from "./Hero.module.css";
@@ -87,7 +87,8 @@ export default function Hero({ data }: { data: LandingData }) {
   return (
     <section ref={root} className={styles.hero} aria-labelledby="hero-title">
       <div className={styles.bg} aria-hidden="true" />
-      <HeroGrid rootRef={root} targetSelector='[data-h="float"]' pulse={pulse} className={styles.canvas} />
+      <BlockScene rootRef={root} targetSelector='[data-h="float"]' pulse={pulse} className={styles.canvas} />
+      <div className={styles.shade} aria-hidden="true" />
       <div className={`lp-inner ${styles.grid}`}>
         <div className={styles.copy}>
           <span className="lp-eyebrow" data-in>
